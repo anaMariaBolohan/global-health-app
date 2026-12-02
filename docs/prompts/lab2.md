@@ -15,3 +15,10 @@ Every prompt used to design, generate, or refine code for Lab 2 is recorded belo
 - Prompt: "Create `etl/json_types.py`, `etl/transform_who.py`, `etl/transform_worldbank.py`, and `etl/transform_owid.py` to normalize all cached raw files to `(country_iso3, indicator_code, year, sex, value, value_low, value_high)`. Include World Bank country transformation filtering to region `SSF` (48 countries) with UN geoscheme `subregion` mapping."
 - Result: Created `etl/json_types.py`, `etl/transform_who.py`, `etl/transform_worldbank.py`, and `etl/transform_owid.py` (commit: `Lab 2: raw-to-DB transform modules`).
 - Your changes: Verified that all 48 World Bank `SSF` economies (including Sudan and Somalia) have an explicit `subregion` entry in `SSF_SUBREGION_MAP` and guarded against Namibia's `iso2Code="NA"` being misinterpreted as missing.
+
+## Prompt 3 – Raw data exploration notebook (Task 2.1)
+- Tool and model: Antigravity (Gemini 4 Neon)
+- Date: 2026-12-02
+- Prompt: "Create a Jupyter notebook `notebooks/01_explore_raw_data.ipynb` for Task 2.1 that calls each extractor, transforms each saved raw file, inspects every dataset with `df.head()`, `df.info()`, and `df.isna().sum()`, and summarizes the missing-value percentage per indicator."
+- Result: Created and executed `notebooks/01_explore_raw_data.ipynb` with all outputs saved (commit: `Lab 2: raw data exploration notebook (Task 2.1)`).
+- Your changes: Added both raw-file missingness (%) and theoretical SSF panel gap (%) against `48 countries × 25 years (2000–2024) = 1,200` slots so that OWID/WHO (which omit null rows) can be compared fairly against World Bank (which emits explicit nulls).
