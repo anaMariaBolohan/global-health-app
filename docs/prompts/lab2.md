@@ -22,3 +22,10 @@ Every prompt used to design, generate, or refine code for Lab 2 is recorded belo
 - Prompt: "Create a Jupyter notebook `notebooks/01_explore_raw_data.ipynb` for Task 2.1 that calls each extractor, transforms each saved raw file, inspects every dataset with `df.head()`, `df.info()`, and `df.isna().sum()`, and summarizes the missing-value percentage per indicator."
 - Result: Created and executed `notebooks/01_explore_raw_data.ipynb` with all outputs saved (commit: `Lab 2: raw data exploration notebook (Task 2.1)`).
 - Your changes: Added both raw-file missingness (%) and theoretical SSF panel gap (%) against `48 countries × 25 years (2000–2024) = 1,200` slots so that OWID/WHO (which omit null rows) can be compared fairly against World Bank (which emits explicit nulls).
+
+## Prompt 4 – Alembic migration (`is_outlier`) and observation cleaning module (Task 2.2)
+- Tool and model: Antigravity (Gemini 4 Neon)
+- Date: 2026-12-02
+- Prompt: "Add the `Sex` enum and boolean `is_outlier` column to `app/models.py`, create an Alembic migration to add `is_outlier` to PostgreSQL, and implement `etl/clean.py` with `_drop()` logging, malaria-specific `_INDICATOR_BOUNDS`, and per-indicator IQR outlier flagging (`Q1 - 1.5*IQR`, `Q3 + 1.5*IQR`)."
+- Result: Updated `requirements.txt`, `app/models.py`, created `alembic.ini`, `alembic/env.py`, baseline & `add_is_outlier_to_observation` migrations, and `etl/clean.py` (commit: `Lab 2: Alembic migration and observation cleaning module with IQR outlier flag`).
+- Your changes: Stamped the existing Lab 1 schema as the Alembic baseline before autogenerating `add_is_outlier_to_observation` so `alembic upgrade head` cleanly applies only the new column without recreating existing tables; configured `alembic/env.py` to load `DATABASE_URL` dynamically from `app.database` instead of hardcoding credentials in `alembic.ini`.
