@@ -29,3 +29,10 @@ Every prompt used to design, generate, or refine code for Lab 2 is recorded belo
 - Prompt: "Add the `Sex` enum and boolean `is_outlier` column to `app/models.py`, create an Alembic migration to add `is_outlier` to PostgreSQL, and implement `etl/clean.py` with `_drop()` logging, malaria-specific `_INDICATOR_BOUNDS`, and per-indicator IQR outlier flagging (`Q1 - 1.5*IQR`, `Q3 + 1.5*IQR`)."
 - Result: Updated `requirements.txt`, `app/models.py`, created `alembic.ini`, `alembic/env.py`, baseline & `add_is_outlier_to_observation` migrations, and `etl/clean.py` (commit: `Lab 2: Alembic migration and observation cleaning module with IQR outlier flag`).
 - Your changes: Stamped the existing Lab 1 schema as the Alembic baseline before autogenerating `add_is_outlier_to_observation` so `alembic upgrade head` cleanly applies only the new column without recreating existing tables; configured `alembic/env.py` to load `DATABASE_URL` dynamically from `app.database` instead of hardcoding credentials in `alembic.ini`.
+
+## Prompt 5 – Idempotent observation loader and per-source import scripts (Task 2.3)
+- Tool and model: Antigravity (Gemini 4 Neon)
+- Date: 2026-12-02
+- Prompt: "Implement `etl/load.py` with PostgreSQL `INSERT ... ON CONFLICT DO UPDATE` upserts (for `country` and `observation`), `get_or_create_source`, `get_or_create_indicator` (storing `category` and `description`), and `log_import`, plus the three per-source import scripts (`etl/import_worldbank.py`, `etl/import_who.py`, `etl/import_owid.py`) and orchestrator (`etl/run_import.py`)."
+- Result: Created `etl/load.py`, `etl/import_worldbank.py`, `etl/import_who.py`, `etl/import_owid.py`, and `etl/run_import.py` (commit: `Lab 2: observation loader and per-source import scripts`).
+- Your changes: Ensured `upsert_observations()` updates `value_low`, `value_high`, and `is_outlier` alongside `value` and `imported_at` on conflict with `uq_observation`, and logged the canonical source API URLs in `import_log` for full reproducibility.
