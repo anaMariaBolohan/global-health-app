@@ -1,10 +1,31 @@
 from datetime import datetime
 from decimal import Decimal
+from enum import Enum
+
 from sqlalchemy import (
-    BigInteger, DateTime, ForeignKey, Index, Numeric,
-    SmallInteger, String, Text, UniqueConstraint, func
+    BigInteger,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Index,
+    Numeric,
+    SmallInteger,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+
+class Sex(str, Enum):
+    """Standardized sex disaggregation codes stored in ``observation.sex``."""
+
+    BOTH = "BTSX"
+    MALE = "MLE"
+    FEMALE = "FMLE"
+
 
 class Base(DeclarativeBase):
     pass
@@ -63,7 +84,10 @@ class Observation(Base):
     value: Mapped[Decimal | None] = mapped_column(Numeric(18, 4))
     value_low: Mapped[Decimal | None] = mapped_column(Numeric(18, 4))   # Task 1.8 Extension (WHO bounds)
     value_high: Mapped[Decimal | None] = mapped_column(Numeric(18, 4))  # Task 1.8 Extension (WHO bounds)
-    
+    is_outlier: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )  # Task 2.2 IQR outlier flag
+
     imported_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
