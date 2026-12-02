@@ -8,3 +8,10 @@ Every prompt used to design, generate, or refine code for Lab 2 is recorded belo
 - Prompt: "Implement Lab 2 step by step for my Malaria in Sub-Saharan Africa project. Start with the raw data extractors (`etl/extract_who.py`, `etl/extract_worldbank.py`, `etl/extract_owid.py`) that cache responses under `data/raw/who/`, `data/raw/worldbank/`, and `data/raw/owid/`, validate response envelopes (`WhoApiError`, `WorldBankApiError`, `OwidApiError`), return `(path, url)`, and provide `*_for_year()` variants."
 - Result: Created `etl/extract_who.py`, `etl/extract_worldbank.py`, `etl/extract_owid.py`, and initialized `docs/prompts/lab2.md` (commit: `Lab 2: raw data extractors (WHO, World Bank, OWID)`).
 - Your changes: Added exponential-backoff retry handling for intermittent WHO GHO 503 responses and switched World Bank pagination from `per_page=20000` to `per_page=1000` after observing a read timeout on `SH.MLR.INCD.P3` during live endpoint testing.
+
+## Prompt 2 – Raw-to-DB transform modules
+- Tool and model: Antigravity (Gemini 4 Neon)
+- Date: 2026-12-02
+- Prompt: "Create `etl/json_types.py`, `etl/transform_who.py`, `etl/transform_worldbank.py`, and `etl/transform_owid.py` to normalize all cached raw files to `(country_iso3, indicator_code, year, sex, value, value_low, value_high)`. Include World Bank country transformation filtering to region `SSF` (48 countries) with UN geoscheme `subregion` mapping."
+- Result: Created `etl/json_types.py`, `etl/transform_who.py`, `etl/transform_worldbank.py`, and `etl/transform_owid.py` (commit: `Lab 2: raw-to-DB transform modules`).
+- Your changes: Verified that all 48 World Bank `SSF` economies (including Sudan and Somalia) have an explicit `subregion` entry in `SSF_SUBREGION_MAP` and guarded against Namibia's `iso2Code="NA"` being misinterpreted as missing.
