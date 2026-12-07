@@ -7,8 +7,15 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from app.domain import FilterOptions, ObservationCriteria, ObservationListItem, Option
+from app.models import Sex
 
 DEFAULT_PAGE_SIZE = 25
+
+_SEX_LABELS: dict[Sex, str] = {
+    Sex.BOTH: "BTSX — Both sexes",
+    Sex.MALE: "MLE — Male",
+    Sex.FEMALE: "FMLE — Female",
+}
 
 
 class ObservationRepositoryProtocol(Protocol):
@@ -94,4 +101,5 @@ class ObservationService:
             countries=self._repository.list_countries(),
             indicators=self._repository.list_indicators(),
             regions=self._repository.list_regions(),
+            sexes=[Option(value=sex.value, label=_SEX_LABELS[sex]) for sex in Sex],
         )

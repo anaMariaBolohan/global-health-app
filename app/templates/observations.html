@@ -57,6 +57,19 @@
         </label>
 
         <label>
+          Sex
+          <select name="sex">
+            <option value="">All sexes</option>
+            {% for option in options.sexes %}
+              <option value="{{ option.value }}"
+                {% if criteria.sex and option.value == criteria.sex.value %}selected{% endif %}>
+                {{ option.label }}
+              </option>
+            {% endfor %}
+          </select>
+        </label>
+
+        <label>
           Year from
           <input type="text" name="year_from" inputmode="numeric" placeholder="e.g. 2010"
                  value="{{ criteria.year_from if criteria.year_from is not none else '' }}">

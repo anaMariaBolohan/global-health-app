@@ -118,3 +118,14 @@ def test_get_filter_options_returns_repository_lookups() -> None:
     assert options.countries == [Option(value="NGA", label="Nigeria (NGA)")]
     assert options.indicators == [Option(value="MALARIA_EST_INCIDENCE", label="Malaria incidence")]
     assert options.regions == [Option(value="Sub-Saharan Africa", label="Sub-Saharan Africa")]
+    assert [opt.value for opt in options.sexes] == ["BTSX", "MLE", "FMLE"]
+
+
+def test_get_page_forwards_sex_filter_to_repository() -> None:
+    service, repo = _service(total_items=3, page_size=4)
+    criteria = ObservationCriteria(country_iso3="ROU", sex=Sex.MALE)
+
+    service.get_page(criteria, 1)
+
+    assert repo.find_calls == [(criteria, 4, 0)]
+    assert repo.count_calls == [criteria]

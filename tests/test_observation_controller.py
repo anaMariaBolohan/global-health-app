@@ -86,6 +86,28 @@ def test_page_zero_returns_422(
     assert resp.status_code == 422
 
 
+def test_sex_filter_shows_exact_matching_row_and_ignores_unknown_code(
+    app: FastAPI,
+    client: TestClient,
+    repository: ObservationRepository,
+) -> None:
+    _use_paged_repo(app, repository, page_size=4)
+
+    # Task 3.3 check: sex=MLE&country=ROU returns exactly one row
+    resp = client.get("/?sex=MLE&country=ROU")
+    assert resp.status_code == 200
+    assert "1</strong> rows" in resp.text
+    tbody = resp.text.split("<tbody>", 1)[1].split("</tbody>", 1)[0]
+    assert "Romania (ROU)" in tbody
+    assert "<td>MLE</td>" in tbody
+    assert "<td>FMLE</td>" not in tbody
+
+    # Unknown sex code is ignored rather than returning HTTP 422
+    resp_invalid = client.get("/?sex=UNKNOWN")
+    assert resp_invalid.status_code == 200
+    assert "9</strong> rows" in resp_invalid.text
+
+
 def test_template_autoescapes_html_in_values(app: FastAPI, client: TestClient) -> None:
     class _XssRepo:
         def find(self, criteria: ObservationCriteria, *, limit: int, offset: int) -> list[ObservationListItem]:

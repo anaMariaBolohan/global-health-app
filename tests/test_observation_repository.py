@@ -69,6 +69,18 @@ def test_find_filters_by_country_and_indicator(repository: ObservationRepository
     assert items[0].value_low is not None and items[0].value_high is not None
 
 
+def test_find_filters_by_sex(repository: ObservationRepository) -> None:
+    male_items = repository.find(ObservationCriteria(sex=Sex.MALE), limit=100, offset=0)
+    assert len(male_items) == 1
+    assert male_items[0].country_iso3 == "ROU"
+    assert male_items[0].sex is Sex.MALE
+    assert repository.count(ObservationCriteria(sex=Sex.MALE)) == 1
+
+    female_items = repository.find(ObservationCriteria(sex=Sex.FEMALE), limit=100, offset=0)
+    assert len(female_items) == 1
+    assert female_items[0].sex is Sex.FEMALE
+
+
 def test_lookup_lists(repository: ObservationRepository) -> None:
     assert repository.list_regions() == [
         Option(value="Europe & Central Asia", label="Europe & Central Asia"),
