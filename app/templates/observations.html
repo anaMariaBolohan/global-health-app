@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Observations — Malaria in Sub-Saharan Africa{% endblock %}
+
+{% block content %}
+  <h1>Malaria &amp; Socio-Economic Observations</h1>
+  <p class="subtitle">Server-side rendered view of cleaned WHO GHO, World Bank, and Our World in Data records stored in PostgreSQL.</p>
+
+  <section aria-label="ETL pipeline actions" class="actions-bar">
+    <form method="post" action="/actions/extract">
+      <button type="submit" class="secondary outline">Extract fresh data from sources</button>
+    </form>
+    <form method="post" action="/actions/load">
+      <button type="submit" class="contrast outline">Transform &amp; load data from local JSON/CSV files</button>
+    </form>
+  </section>
+
+  <article>
+    <form method="get" action="/">
+      <div class="filter-grid">
+        <label>
+          Country
+          <select name="country">
+            <option value="">All countries</option>
+            {% for option in options.countries %}
+              <option value="{{ option.value }}"
+                {% if option.value == criteria.country_iso3 %}selected{% endif %}>
+                {{ option.label }}
+              </option>
+            {% endfor %}
+          </select>
+        </label>
+
+        <label>
+          Indicator
+          <select name="indicator">
+            <option value="">All indicators</option>
+            {% for option in options.indicators %}
+              <option value="{{ option.value }}"
+                {% if option.value == criteria.indicator_code %}selected{% endif %}>
+                {{ option.label }}
+              </option>
+            {% endfor %}
+          </select>
+        </label>
+
+        <label>
+          Region
+          <select name="region">
+            <option value="">All regions</option>
+            {% for option in options.regions %}
+              <option value="{{ option.value }}"
+                {% if option.value == criteria.region %}selected{% endif %}>
+                {{ option.label }}
+              </option>
+            {% endfor %}
+          </select>
+        </label>
+
+        <label>
+          Year from
+          <input type="text" name="year_from" inputmode="numeric" placeholder="e.g. 2010"
+                 value="{{ criteria.year_from if criteria.year_from is not none else '' }}">
+        </label>
+
+        <label>
+          Year to
+          <input type="text" name="year_to" inputmode="numeric" placeholder="e.g. 2024"
+                 value="{{ criteria.year_to if criteria.year_to is not none else '' }}">
+        </label>
+      </div>
+
+      <div style="display: flex; gap: 0.75rem; align-items: center;">
+        <button type="submit" style="width: auto; margin-bottom: 0;">Apply filters</button>
+        <a href="/" role="button" class="secondary outline" style="margin-bottom: 0;">Reset</a>
+      </div>
+    </form>
+  </article>
+
+  <div class="pagination">
+    <p style="margin: 0;">
+      <strong>{{ observations.total_items }}</strong> rows &middot;
+      page <strong>{{ observations.number }}</strong> of <strong>{{ observations.total_pages }}</strong>
+    </p>
+    <div class="pagination-links">
+      {% if previous_url %}
+        <a href="{{ previous_url }}" role="button" class="outline">Previous</a>
+      {% endif %}
+      {% if next_url %}
+        <a href="{{ next_url }}" role="button" class="outline">Next</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <figure>
+    <table role="grid">
+      <thead>
+        <tr>
+          <th>Country</th>
+          <th>Indicator</th>
+          <th>Year</th>
+          <th>Sex</th>
+          <th>Value</th>
+          <th>Unit</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in observations.items %}
+          <tr>
+            <td>
+              {{ item.country_name }} ({{ item.country_iso3 }})
+              {% if item.subregion %}
+                <span class="ui-range">{{ item.subregion }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {{ item.indicator_name }}
+              <span class="ui-range">{{ item.indicator_code }}</span>
+            </td>
+            <td>{{ item.year }}</td>
+            <td>{{ item.sex }}</td>
+            <td>
+              {{ "%.2f"|format(item.value) if item.value is not none else "-" }}
+              {% if item.is_outlier %}
+                <span class="badge badge-outlier" title="Flagged by per-indicator IQR rule">Outlier</span>
+              {% endif %}
+              {% if item.value_low is not none and item.value_high is not none %}
+                <span class="ui-range">95% UI: {{ "%.2f"|format(item.value_low) }}–{{ "%.2f"|format(item.value_high) }}</span>
+              {% endif %}
+            </td>
+            <td>{{ item.unit or "" }}</td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="6">No data matches these filters.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </figure>
+
+  <div class="pagination">
+    <p style="margin: 0;">
+      Page {{ observations.number }} of {{ observations.total_pages }}
+    </p>
+    <div class="pagination-links">
+      {% if previous_url %}
+        <a href="{{ previous_url }}" role="button" class="outline">Previous</a>
+      {% endif %}
+      {% if next_url %}
+        <a href="{{ next_url }}" role="button" class="outline">Next</a>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Global Health Data Platform — Malaria in Sub-Saharan Africa{% endblock %}</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <style>
+    body { padding-top: 1.25rem; padding-bottom: 2.5rem; }
+    .subtitle { color: var(--pico-muted-color); margin-top: -0.5rem; margin-bottom: 1.5rem; }
+    .filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; align-items: end; }
+    .actions-bar { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.5rem; }
+    .actions-bar form { margin: 0; }
+    .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; text-transform: uppercase; }
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-skipped { background: #fef9c3; color: #854d0e; }
+    .badge-failed { background: #fee2e2; color: #991b1b; }
+    .badge-outlier { background: #ffedd5; color: #9a3412; margin-left: 0.35rem; }
+    .ui-range { display: block; font-size: 0.78rem; color: var(--pico-muted-color); }
+    .pagination { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; }
+    .pagination-links { display: flex; gap: 0.75rem; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <nav>
+        <ul>
+          <li><strong><a href="/">Global Health Data Platform</a></strong></li>
+        </ul>
+        <ul>
+          <li><small>Malaria in Sub-Saharan Africa (2000–2024)</small></li>
+        </ul>
+      </nav>
+    </header>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

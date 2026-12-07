@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ action }} result — Global Health Data Platform{% endblock %}
+
+{% block content %}
+  <h1>{{ action }} complete</h1>
+  <p class="subtitle">{{ description }}</p>
+
+  <p>
+    <span class="badge badge-ok">{{ ok_count }} ok</span>
+    <span class="badge badge-skipped">{{ skipped_count }} skipped</span>
+    <span class="badge badge-failed">{{ failed_count }} failed</span>
+  </p>
+
+  <figure>
+    <table role="grid">
+      <thead>
+        <tr>
+          <th>Source</th>
+          <th>Item</th>
+          <th>Status</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for step in results %}
+          <tr>
+            <td>{{ step.source }}</td>
+            <td><code>{{ step.item }}</code></td>
+            <td>
+              <span class="badge badge-{{ step.status }}">{{ step.status }}</span>
+            </td>
+            <td>{{ step.detail }}</td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="4">No steps were executed.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </figure>
+
+  <p><a href="/" role="button">Back to observations</a></p>
+{% endblock %}
