@@ -1,4 +1,4 @@
-"""Convenience runner for the full Lab 2 ETL pipeline.
+"""Convenience CLI runner for the full ETL pipeline.
 
 Usage:
     python -m etl.run_import             # import from cached files in data/raw/
@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import argparse
 import logging
-import sys
 
 from etl import import_owid, import_who, import_worldbank
 from etl.extract_owid import download_owid_chart
@@ -18,20 +17,22 @@ from etl.extract_worldbank import (
     download_worldbank_countries,
     download_worldbank_indicator,
 )
+from etl.import_runner import report_and_exit_on_failure
+from etl.step_result import StepResult
 
 
 def download_all() -> None:
     """Download all raw files for the Malaria in Sub-Saharan Africa project."""
     download_worldbank_countries()
-    for code, *_ in import_worldbank.INDICATORS:
-        download_worldbank_indicator(code, 2000, 2024)
-    for code, *_ in import_who.INDICATORS:
-        download_who_indicator(code, 2000)
-    for code, *_ in import_owid.INDICATORS:
-        download_owid_chart(code)
+    for ind in import_worldbank.INDICATORS:
+        download_worldbank_indicator(ind.remote_id, 2000, 2024)
+    for ind in import_who.INDICATORS:
+        download_who_indicator(ind.remote_id, 2000)
+    for ind in import_owid.INDICATORS:
+        download_owid_chart(ind.remote_id)
 
 
-def main() -> int:
+def main() -> None:
     parser = argparse.ArgumentParser(description="Run the Malaria SSA ETL pipeline.")
     parser.add_argument(
         "--download",
@@ -45,18 +46,12 @@ def main() -> int:
     if args.download:
         download_all()
 
-    for label, mod in (
-        ("World Bank", import_worldbank),
-        ("WHO GHO", import_who),
-        ("Our World in Data", import_owid),
-    ):
-        print(f"\n--- Importing {label} ---")
-        rc = mod.run_import()
-        if rc != 0:
-            return rc
+    results: list[StepResult] = []
+    for mod in (import_worldbank, import_who, import_owid):
+        results.extend(mod.import_all())
 
-    return 0
+    report_and_exit_on_failure(results)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

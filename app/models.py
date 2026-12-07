@@ -1,6 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
-from enum import Enum
+from enum import StrEnum
 
 from sqlalchemy import (
     BigInteger,
@@ -19,7 +19,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
-class Sex(str, Enum):
+class Sex(StrEnum):
     """Standardized sex disaggregation codes stored in ``observation.sex``."""
 
     BOTH = "BTSX"
