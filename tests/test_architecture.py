@@ -32,6 +32,7 @@ def _lower_layer_files() -> list[Path]:
     files = [APP_DIR / "domain.py"]
     files.extend(sorted((APP_DIR / "repositories").glob("*.py")))
     files.extend(sorted((APP_DIR / "services").glob("*.py")))
+    files.extend(sorted((APP_DIR / "ml").glob("*.py")))
     return files
 
 
