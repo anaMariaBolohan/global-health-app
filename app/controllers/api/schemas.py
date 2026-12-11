@@ -8,12 +8,16 @@ needed by API consumers.
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.domain import (
+    BinaryMetrics,
+    ClassificationEvaluation,
+    ClassificationRequest,
     CountryInfo,
+    CountryPrediction,
     CountrySeries,
     CountryTrend,
     GroupComparison,
@@ -26,6 +30,8 @@ from app.domain import (
     StatisticalTest,
     TrendsResult,
 )
+from app.ml.algorithms import Algorithm, ParameterSpec
+from app.services.classification_service import DEFAULT_FEATURES
 
 
 def _to_number(value: Decimal | None) -> float | None:
@@ -260,4 +266,174 @@ class RelationshipResponse(BaseModel):
                 else None
             ),
             figure=figure,
+        )
+
+
+# ---------------------------------------------------------------------------
+# Lab 5 — Machine learning classification DTOs
+# ---------------------------------------------------------------------------
+
+
+class ParameterSpecResponse(BaseModel):
+    name: str
+    label: str
+    kind: Literal["int", "float", "choice"]
+    default: int | float | str
+    minimum: float | None = None
+    maximum: float | None = None
+    choices: list[str] = Field(default_factory=list)
+
+    @classmethod
+    def from_spec(cls, spec: ParameterSpec) -> ParameterSpecResponse:
+        return cls(
+            name=spec.name,
+            label=spec.label,
+            kind=spec.kind,
+            default=spec.default,
+            minimum=spec.minimum,
+            maximum=spec.maximum,
+            choices=list(spec.choices),
+        )
+
+
+class AlgorithmResponse(BaseModel):
+    key: str
+    label: str
+    description: str
+    parameters: list[ParameterSpecResponse]
+    tuned_parameter: str | None = None
+    default_tuning_values: list[int | float] = Field(default_factory=list)
+
+    @classmethod
+    def from_algorithm(cls, algo: Algorithm) -> AlgorithmResponse:
+        return cls(
+            key=algo.key,
+            label=algo.label,
+            description=algo.description,
+            parameters=[ParameterSpecResponse.from_spec(p) for p in algo.parameters],
+            tuned_parameter=algo.tuned_parameter,
+            default_tuning_values=list(algo.default_tuning_values),
+        )
+
+
+class ClassificationRequestBody(BaseModel):
+    algorithm: str
+    parameters: dict[str, int | float | str] = Field(default_factory=dict)
+    feature_codes: list[str] = Field(default_factory=lambda: list(DEFAULT_FEATURES))
+    threshold: float = Field(default=50.0, ge=-500.0, le=1000.0)
+    imputer_strategy: Literal["median", "mean"] = "median"
+    scale: bool = True
+    validation: Literal["holdout", "loo", "nested"] = "holdout"
+    test_size: float = Field(default=0.25, ge=0.1, le=0.5)
+    random_state: int = Field(default=42, ge=0, le=100_000)
+    stratify: bool = True
+    tuning_values: list[int | float] | None = None
+    inner_folds: int = Field(default=3, ge=2, le=10)
+    scoring: Literal["accuracy", "recall", "balanced_accuracy"] = "balanced_accuracy"
+
+    def to_domain(self) -> ClassificationRequest:
+        return ClassificationRequest(
+            algorithm=self.algorithm.strip().lower(),
+            parameters=dict(self.parameters),
+            feature_codes=tuple(c.strip() for c in self.feature_codes if c.strip()),
+            threshold=self.threshold,
+            imputer_strategy=self.imputer_strategy,
+            scale=self.scale,
+            validation=self.validation,
+            test_size=self.test_size,
+            random_state=self.random_state,
+            stratify=self.stratify,
+            tuning_values=(
+                tuple(self.tuning_values) if self.tuning_values is not None else None
+            ),
+            inner_folds=self.inner_folds,
+            scoring=self.scoring,
+        )
+
+
+class BinaryMetricsResponse(BaseModel):
+    tp: int
+    tn: int
+    fp: int
+    fn: int
+    sensitivity: float | None
+    specificity: float | None
+    precision: float | None
+    npv: float | None
+    accuracy: float | None
+
+    @classmethod
+    def from_domain(cls, metrics: BinaryMetrics) -> BinaryMetricsResponse:
+        return cls(
+            tp=metrics.tp,
+            tn=metrics.tn,
+            fp=metrics.fp,
+            fn=metrics.fn,
+            sensitivity=metrics.sensitivity,
+            specificity=metrics.specificity,
+            precision=metrics.precision,
+            npv=metrics.npv,
+            accuracy=metrics.accuracy,
+        )
+
+
+class CountryPredictionResponse(BaseModel):
+    country_iso3: str
+    country_name: str
+    subregion: str
+    actual: int
+    predicted: int
+    reduction: float
+
+    @classmethod
+    def from_domain(cls, pred: CountryPrediction) -> CountryPredictionResponse:
+        return cls(
+            country_iso3=pred.country_iso3,
+            country_name=pred.country_name,
+            subregion=pred.subregion,
+            actual=pred.actual,
+            predicted=pred.predicted,
+            reduction=pred.reduction,
+        )
+
+
+class ClassificationEvaluationResponse(BaseModel):
+    algorithm: str
+    algorithm_label: str
+    validation: str
+    threshold: float
+    feature_codes: list[str]
+    n_total: int
+    n_positive: int
+    n_evaluated: int
+    elapsed_ms: int
+    parameters: dict[str, int | float | str]
+    best_parameters: dict[str, int | float | str] | None
+    metrics: BinaryMetricsResponse
+    predictions: list[CountryPredictionResponse]
+
+    @classmethod
+    def from_domain(
+        cls, evaluation: ClassificationEvaluation
+    ) -> ClassificationEvaluationResponse:
+        return cls(
+            algorithm=evaluation.algorithm,
+            algorithm_label=evaluation.algorithm_label,
+            validation=evaluation.validation,
+            threshold=evaluation.threshold,
+            feature_codes=list(evaluation.feature_codes),
+            n_total=evaluation.n_total,
+            n_positive=evaluation.n_positive,
+            n_evaluated=evaluation.n_evaluated,
+            elapsed_ms=evaluation.elapsed_ms,
+            parameters=dict(evaluation.parameters),
+            best_parameters=(
+                dict(evaluation.best_parameters)
+                if evaluation.best_parameters is not None
+                else None
+            ),
+            metrics=BinaryMetricsResponse.from_domain(evaluation.metrics),
+            predictions=[
+                CountryPredictionResponse.from_domain(p) for p in evaluation.predictions
+            ],
         )

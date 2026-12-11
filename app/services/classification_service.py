@@ -63,7 +63,8 @@ class ClassificationService:
     def __init__(self, repo: AnalysisRepository) -> None:
         self._repo = repo
 
-    def list_algorithms(self) -> tuple[Algorithm, ...]:
+    @staticmethod
+    def list_algorithms() -> tuple[Algorithm, ...]:
         return tuple(ALGORITHMS.values())
 
     def evaluate(self, request: ClassificationRequest) -> ClassificationEvaluation:
