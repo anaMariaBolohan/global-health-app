@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.controllers import (
     analysis_page_controller,
+    classification_page_controller,
     etl_controller,
     observation_controller,
     period_average_page_controller,
@@ -38,6 +39,7 @@ def create_app() -> FastAPI:
     app.include_router(etl_controller.router)
     app.include_router(period_average_page_controller.router)
     app.include_router(analysis_page_controller.router)
+    app.include_router(classification_page_controller.router)
     app.include_router(reference_data_api.router)
     app.include_router(period_average_api.router)
     app.include_router(analysis_api.router)

@@ -132,3 +132,11 @@ export function fetchRelationship(query, signal) {
   }
   return getJson("/analysis/relationship", params, signal);
 }
+
+export function fetchAlgorithms(signal) {
+  return getJson("/ml/algorithms", new URLSearchParams(), signal);
+}
+
+export function runClassification(payload, signal) {
+  return postJson("/ml/classification/evaluations", payload, signal);
+}
