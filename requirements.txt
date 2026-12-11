@@ -8,6 +8,10 @@ python-dotenv
 pandas
 requests
 pycountry
+scipy
+statsmodels
+plotly
+scikit-learn
 jupyter
 pytest
 httpx
