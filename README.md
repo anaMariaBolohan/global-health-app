@@ -142,15 +142,13 @@ All imports are **idempotent** (`INSERT ... ON CONFLICT ON CONSTRAINT uq_observa
 
 ## Running the Server-Side Rendered Web Application (Lab 3)
 
-Start the FastAPI server with Uvicorn from the project root:
-```bash
-uvicorn app.main:app --reload
-```
-Then open **http://127.0.0.1:8000** in your browser:
-* **Filter observations:** Choose any combination of Country, Indicator, Region, Sex (`BTSX`, `MLE`, `FMLE`), and Year range (`year_from`–`year_to`) and click **Apply filters**. All active filters remain in the URL across **Previous** / **Next** pagination links.
-* **Run ETL from the browser:**
-  * **Extract fresh data from sources** (`POST /actions/extract`) downloads all raw WHO, World Bank, and OWID files into `data/raw/`.
-  * **Transform & load data from local JSON/CSV files** (`POST /actions/load`) runs the three idempotent imports via `EtlService` and renders a `StepResult` summary table.
+* **Run the web application (SSR + CSR + REST API):**
+  ```bash
+  uvicorn app.main:app --reload
+  ```
+  * **Observations (SSR, Lab 3):** `http://127.0.0.1:8000/` — filterable table + browser ETL buttons.
+  * **Averages per period (CSR, Lab 4):** `http://127.0.0.1:8000/period-averages` — interactive Chart.js line chart + table updated via `fetch()` without reloading the page.
+  * **REST API Swagger UI (Lab 4):** `http://127.0.0.1:8000/api/docs` (OpenAPI JSON at `/api/openapi.json`).
 
 ---
 
