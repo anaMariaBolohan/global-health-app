@@ -16,34 +16,47 @@ A layered Python + PostgreSQL data platform that extracts, cleans, validates, an
 global_health_app/
 ├── alembic/                 # Database schema migrations (Lab 2: is_outlier)
 ├── app/
-│   ├── database.py          # SQLAlchemy engine & session factory (reads .env)
-│   ├── models.py            # ORM models (Source, Country, Indicator, Observation, ImportLog, Sex enum)
-│   └── create_tables.py     # Initial table creation helper (Lab 1)
+│   ├── main.py              # FastAPI application factory (create_app)
+│   ├── dependencies.py      # FastAPI dependency injection wiring
+│   ├── domain.py            # Frozen domain dataclasses shared across layers
+│   ├── database.py          # SQLAlchemy engine & request-scoped session factory
+│   ├── models.py            # ORM models (Source, Country, Indicator, Observation, ImportLog, Sex)
+│   ├── create_tables.py     # Initial table creation helper (Lab 1)
+│   ├── controllers/         # Presentation layer: routes & form parsing
+│   ├── templates/           # Presentation layer: Jinja2 views (Pico CSS)
+│   ├── services/            # Service layer: pagination rules & ETL orchestration
+│   └── repositories/        # Data access layer: SQLAlchemy observation queries
 ├── data/raw/                # Gitignored raw API caches (who/, worldbank/, owid/)
 ├── db/
 │   ├── schema.sql           # Star-like extended PostgreSQL schema design
 │   └── quality_checks.sql   # Lab 2 overview & 7 data quality SQL verification queries
 ├── docs/
-│   ├── lab2_results.md      # Lab 2 outputs: IQR outliers, idempotency, 7 SQL checks, 3-source comparison
-│   └── prompts/lab2.md      # Chronological AI prompt log linked to Git commits
+│   ├── img/                 # Lab 3 UI screenshots
+│   ├── lab2_results.md      # Lab 2 outputs: IQR outliers, idempotency, 7 SQL checks
+│   ├── lab3_results.md      # Lab 3 screenshots, layer traces & architecture check
+│   └── prompts/
+│       ├── lab2.md          # Lab 2 AI prompt log
+│       └── lab3.md          # Lab 3 AI prompt log
 ├── etl/
-│   ├── extract_who.py       # WHO GHO OData extractor (with $filter, paging, retries)
-│   ├── extract_worldbank.py # World Bank v2 paginated extractor
-│   ├── extract_owid.py      # OWID Grapher CSV extractor
-│   ├── json_types.py        # JSON list & required-key validators
-│   ├── transform_who.py     # WHO JSON -> normalized DataFrame (+ Low/High bounds)
-│   ├── transform_worldbank.py # World Bank JSON -> SSF countries (+ UN subregions) & observations
-│   ├── transform_owid.py    # OWID CSV -> normalized DataFrame
+│   ├── extract_*.py         # WHO GHO, World Bank, and OWID raw extractors
+│   ├── transform_*.py       # Raw-to-normalized DataFrame transforms + json_types.py
 │   ├── clean.py             # Cleaning rules, indicator bounds & IQR outlier flag
 │   ├── load.py              # Idempotent PostgreSQL upserts & import_log audit trail
-│   ├── import_worldbank.py  # Load SSF countries + 6 World Bank indicators
-│   ├── import_who.py        # Load 3 WHO GHO malaria indicators
-│   ├── import_owid.py       # Load OWID ITN cross-check chart
-│   └── run_import.py        # End-to-end pipeline orchestrator (--download optional)
+│   ├── step_result.py       # Typed StepResult & StepStatus outcomes (Lab 3)
+│   ├── import_runner.py     # Shared Transform & Load runner (Lab 3)
+│   ├── import_*.py          # Per-source import_all() modules (CLI + web reusable)
+│   └── run_import.py        # End-to-end CLI pipeline orchestrator (--download optional)
 ├── notebooks/
 │   └── 01_explore_raw_data.ipynb # Task 2.1 raw download & missingness exploration
 ├── tests/
-│   └── test_etl.py          # Automated pytest suite for cleaning & transforms
+│   ├── conftest.py          # Temporary PostgreSQL test schema, seed data & safety nets
+│   ├── test_architecture.py # AST dependency-rule check (Task 3.4)
+│   ├── test_etl.py          # Lab 2 cleaning & transform unit tests
+│   ├── test_etl_service.py  # EtlService unit tests with stub jobs
+│   ├── test_etl_controller.py # /actions/* controller tests with FakeEtlService
+│   ├── test_observation_service.py # ObservationService unit tests with FakeRepository
+│   ├── test_observation_repository.py # Repository tests against PostgreSQL
+│   └── test_observation_controller.py # GET / controller & filter tests via TestClient
 ├── .env.example             # Template for DATABASE_URL (copy to .env; never commit .env)
 ├── alembic.ini              # Alembic configuration
 ├── requirements.txt         # Python dependencies
@@ -127,15 +140,29 @@ All imports are **idempotent** (`INSERT ... ON CONFLICT ON CONSTRAINT uq_observa
 
 ---
 
+## Running the Server-Side Rendered Web Application (Lab 3)
+
+Start the FastAPI server with Uvicorn from the project root:
+```bash
+uvicorn app.main:app --reload
+```
+Then open **http://127.0.0.1:8000** in your browser:
+* **Filter observations:** Choose any combination of Country, Indicator, Region, Sex (`BTSX`, `MLE`, `FMLE`), and Year range (`year_from`–`year_to`) and click **Apply filters**. All active filters remain in the URL across **Previous** / **Next** pagination links.
+* **Run ETL from the browser:**
+  * **Extract fresh data from sources** (`POST /actions/extract`) downloads all raw WHO, World Bank, and OWID files into `data/raw/`.
+  * **Transform & load data from local JSON/CSV files** (`POST /actions/load`) runs the three idempotent imports via `EtlService` and renders a `StepResult` summary table.
+
+---
+
 ## Verification & Tests
 
+* **Run all layered tests (architecture, ETL, service, repository, controller):**
+  ```bash
+  python -m pytest -v
+  ```
 * **Run SQL data quality checks:**
   ```bash
   psql -U gh_user -h localhost -d global_health -f db/quality_checks.sql
   ```
-* **Run automated ETL unit tests:**
-  ```bash
-  pytest -v
-  ```
 * **Explore raw downloads & missingness:** Open [notebooks/01_explore_raw_data.ipynb](notebooks/01_explore_raw_data.ipynb) in Jupyter or VS Code.
-* **Read full Lab 2 results & explanations:** See [docs/lab2_results.md](docs/lab2_results.md) and [docs/prompts/lab2.md](docs/prompts/lab2.md).
+* **Read lab results & prompt logs:** See [docs/lab2_results.md](docs/lab2_results.md), [docs/lab3_results.md](docs/lab3_results.md), [docs/prompts/lab2.md](docs/prompts/lab2.md), and [docs/prompts/lab3.md](docs/prompts/lab3.md).
