@@ -94,3 +94,41 @@ export function fetchPeriodAverages(query, signal) {
   const encodedCode = encodeURIComponent(query.indicatorCode);
   return getJson(`/indicators/${encodedCode}/period-averages`, params, signal);
 }
+
+export function fetchGroupComparison(query, signal) {
+  const params = new URLSearchParams({
+    indicator: query.indicator,
+    group_by: query.groupBy || "subregion",
+    first_year: String(query.firstYear),
+    last_year: String(query.lastYear),
+  });
+  for (const group of query.groups) {
+    params.append("group", group);
+  }
+  return getJson("/analysis/group-comparison", params, signal);
+}
+
+export function fetchTrends(query, signal) {
+  const params = new URLSearchParams({
+    indicator: query.indicator,
+    first_year: String(query.firstYear),
+    last_year: String(query.lastYear),
+  });
+  for (const iso3 of query.countries) {
+    params.append("country", iso3);
+  }
+  return getJson("/analysis/trends", params, signal);
+}
+
+export function fetchRelationship(query, signal) {
+  const params = new URLSearchParams({
+    x: query.x,
+    y: query.y,
+    first_year: String(query.firstYear),
+    last_year: String(query.lastYear),
+  });
+  if (query.control) {
+    params.set("control", query.control);
+  }
+  return getJson("/analysis/relationship", params, signal);
+}

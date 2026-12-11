@@ -19,6 +19,18 @@
     .ui-range { display: block; font-size: 0.78rem; color: var(--pico-muted-color); }
     .pagination { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; }
     .pagination-links { display: flex; gap: 0.75rem; }
+    .panel { border: 1px solid var(--pico-muted-border-color); border-radius: 0.5rem; padding: 1.25rem; margin-bottom: 1.75rem; }
+    .plot-box { min-height: 360px; margin: 1rem 0; }
+    .error-banner { background: #fee2e2; color: #991b1b; border-radius: 0.375rem; padding: 0.75rem 1rem; margin: 0.75rem 0; }
+    .summary-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; margin: 0.75rem 0 1rem; }
+    .metric-card { background: var(--pico-card-background-color); border: 1px solid var(--pico-muted-border-color); border-radius: 0.4rem; padding: 0.65rem 0.85rem; }
+    .metric-card .metric-label { font-size: 0.78rem; color: var(--pico-muted-color); display: block; }
+    .metric-card .metric-value { font-size: 1.15rem; font-weight: 700; }
+    .checkbox-grid { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; max-height: 150px; overflow-y: auto; padding: 0.5rem; border: 1px solid var(--pico-muted-border-color); border-radius: 0.375rem; margin-bottom: 0.75rem; }
+    .checkbox-grid label { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; font-size: 0.88rem; }
+    .glossary { font-size: 0.88rem; color: var(--pico-muted-color); margin-top: 0.75rem; }
+    .glossary li { margin-bottom: 0.25rem; }
+    .changed-setting { background: #fef9c3; color: #854d0e; font-weight: 600; border-radius: 0.25rem; padding: 0.1rem 0.35rem; }
   </style>
 </head>
 <body>
@@ -29,8 +41,10 @@
           <li><strong><a href="/">Global Health Data Platform</a></strong></li>
         </ul>
         <ul>
-          <li><a href="/">Observations (SSR)</a></li>
-          <li><a href="/period-averages">Averages per period (CSR)</a></li>
+          <li><a href="/">Observations</a></li>
+          <li><a href="/period-averages">Period averages</a></li>
+          <li><a href="/analysis">Analysis</a></li>
+          <li><a href="/classification">Classification</a></li>
           <li><a href="/api/docs">API Docs</a></li>
         </ul>
       </nav>

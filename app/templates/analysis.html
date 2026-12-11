@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Statistical Analysis — Malaria in Sub-Saharan Africa{% endblock %}
+
+{% block content %}
+<section>
+  <h1>Statistical Analysis</h1>
+  <p class="subtitle">
+    Sub-Saharan Africa malaria burden, socio-economic determinants, and long-term trends — computed on the server with SciPy and statsmodels, rendered interactively with Plotly.
+  </p>
+</section>
+
+<!-- ====================================================================== -->
+<!-- 1. Group comparison                                                    -->
+<!-- ====================================================================== -->
+<section class="panel" data-analysis="groups">
+  <h2>1. Comparing Country Groups</h2>
+  <p>
+    Compare country-level multi-year means across Sub-Saharan African subregions or World Bank income groups using non-parametric rank tests (Mann-Whitney U for 2 groups, Kruskal-Wallis H for 3 or more).
+  </p>
+
+  <form data-form="groups">
+    <div class="filter-grid">
+      <label>
+        Indicator
+        <select name="indicator" data-default="{{ default_indicator }}" required></select>
+      </label>
+      <label>
+        Group countries by
+        <select name="group_by">
+          <option value="subregion" selected>Subregion (UN geoscheme)</option>
+          <option value="income_group">World Bank income group</option>
+        </select>
+      </label>
+      <label>
+        First year
+        <input type="number" name="first_year" value="{{ first_year }}" min="1950" max="2100" required>
+      </label>
+      <label>
+        Last year
+        <input type="number" name="last_year" value="{{ last_year }}" min="1950" max="2100" required>
+      </label>
+    </div>
+
+    <fieldset>
+      <legend>Select at least 2 groups to compare</legend>
+      <div class="checkbox-grid" data-groups-box data-income-groups="{{ income_groups | join('|') }}"></div>
+    </fieldset>
+
+    <button type="submit">Run group comparison</button>
+  </form>
+
+  <p class="error-banner" data-error hidden></p>
+  <p data-status aria-live="polite"></p>
+  <div class="summary-strip" data-summary></div>
+  <div class="plot-box" data-plot></div>
+  <figure><table data-table></table></figure>
+
+  <details>
+    <summary>How to read this analysis</summary>
+    <ul class="glossary">
+      <li><strong>Box and dots:</strong> each dot is one country's average over the selected period; the horizontal line inside each box is the group <em>median</em>, and the box spans the middle 50% of countries (IQR).</li>
+      <li><strong>Mann-Whitney U / Kruskal-Wallis H:</strong> rank-based tests that do not assume a bell-shaped distribution, making them suitable for skewed malaria incidence and GDP figures.</li>
+      <li><strong>p-value:</strong> probability of observing a gap at least this large if the groups had identical distributions; values below 0.05 indicate a statistically detectable difference, though sample size (n) and magnitude matter more than p alone.</li>
+    </ul>
+  </details>
+</section>
+
+<!-- ====================================================================== -->
+<!-- 2. Country trends over time                                            -->
+<!-- ====================================================================== -->
+<section class="panel" data-analysis="trends">
+  <h2>2. Country Trends Over Time</h2>
+  <p>
+    Fit an ordinary least-squares (OLS) linear trend (<code>value ~ year</code>) for each selected country to estimate the average annual rate of change together with its 95% confidence interval.
+  </p>
+
+  <form data-form="trends">
+    <div class="filter-grid">
+      <label>
+        Indicator
+        <select name="indicator" data-default="{{ default_indicator }}" required></select>
+      </label>
+      <label>
+        First year
+        <input type="number" name="first_year" value="{{ trend_first_year }}" min="1950" max="2100" required>
+      </label>
+      <label>
+        Last year
+        <input type="number" name="last_year" value="{{ trend_last_year }}" min="1950" max="2100" required>
+      </label>
+    </div>
+
+    <fieldset>
+      <legend>Select countries (at least 1; countries with fewer than 3 years are skipped)</legend>
+      <div class="checkbox-grid" data-countries-box data-default-countries="{{ default_trend_countries }}"></div>
+    </fieldset>
+
+    <button type="submit">Compute trends</button>
+  </form>
+
+  <p class="error-banner" data-error hidden></p>
+  <p data-status aria-live="polite"></p>
+  <div class="summary-strip" data-summary></div>
+  <div class="plot-box" data-plot></div>
+  <figure><table data-table></table></figure>
+
+  <details>
+    <summary>How to read this analysis</summary>
+    <ul class="glossary">
+      <li><strong>Slope (units / year):</strong> average yearly change estimated by linear regression; a negative slope for malaria incidence means the burden fell over the selected years.</li>
+      <li><strong>95% confidence interval (CI):</strong> range of plausible slopes compatible with the yearly observations; when both bounds are below zero (or both above zero), the direction of the trend is clear.</li>
+      <li><strong>Caveat:</strong> linear trends summarize overall direction but can smooth over sudden shifts such as COVID-19 disruptions in 2020–2021 or mass bed-net campaigns.</li>
+    </ul>
+  </details>
+</section>
+
+<!-- ====================================================================== -->
+<!-- 3. Relationship between two indicators                                 -->
+<!-- ====================================================================== -->
+<section class="panel" data-analysis="relationship">
+  <h2>3. Relationship Between Two Indicators</h2>
+  <p>
+    Inspect how two indicators co-vary across Sub-Saharan African countries during a shared period, and optionally adjust the slope for a third confounding variable (for example, GDP per capita on a log<sub>10</sub> scale).
+  </p>
+
+  <form data-form="relationship">
+    <div class="filter-grid">
+      <label>
+        Predictor (X)
+        <select name="x" data-default="{{ default_x_indicator }}" required></select>
+      </label>
+      <label>
+        Outcome (Y)
+        <select name="y" data-default="{{ default_y_indicator }}" required></select>
+      </label>
+      <label>
+        Optional control variable
+        <select name="control" data-default="{{ default_control_indicator }}"></select>
+      </label>
+      <label>
+        First year
+        <input type="number" name="first_year" value="{{ first_year }}" min="1950" max="2100" required>
+      </label>
+      <label>
+        Last year
+        <input type="number" name="last_year" value="{{ last_year }}" min="1950" max="2100" required>
+      </label>
+    </div>
+
+    <button type="submit">Analyze relationship</button>
+  </form>
+
+  <p class="error-banner" data-error hidden></p>
+  <p data-status aria-live="polite"></p>
+  <div class="summary-strip" data-summary></div>
+  <div class="plot-box" data-plot></div>
+  <figure><table data-table></table></figure>
+
+  <details>
+    <summary>How to read this analysis</summary>
+    <ul class="glossary">
+      <li><strong>Pearson r:</strong> linear correlation between -1 and +1; sensitive to extreme values.</li>
+      <li><strong>Spearman &rho;:</strong> rank-based monotonic correlation; stays reliable when relationships are curved or skewed.</li>
+      <li><strong>Uncontrolled vs. controlled slope:</strong> if adding a control indicator (e.g. log<sub>10</sub> GDP per capita) shrinks the slope toward zero, part of the raw association was explained by national income rather than X directly.</li>
+      <li><strong>log<sub>10</sub> scaling:</strong> GDP per capita is transformed to log<sub>10</sub> automatically, so a +1 step on X represents a tenfold increase in GDP per capita.</li>
+      <li><strong>Ecological note:</strong> correlations between country averages describe patterns across nations and do not prove individual-level causation.</li>
+    </ul>
+  </details>
+</section>
+
+<script src="{{ plotly_js_url }}"></script>
+<script type="module" src="/static/js/analysis-page.js"></script>
+{% endblock %}
