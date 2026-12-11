@@ -22,21 +22,27 @@ global_health_app/
 │   ├── database.py          # SQLAlchemy engine & request-scoped session factory
 │   ├── models.py            # ORM models (Source, Country, Indicator, Observation, ImportLog, Sex)
 │   ├── create_tables.py     # Initial table creation helper (Lab 1)
-│   ├── controllers/         # Presentation layer: routes & form parsing
+│   ├── controllers/         # Presentation layer: SSR/CSR page routes, REST APIs & Plotly figures
 │   ├── templates/           # Presentation layer: Jinja2 views (Pico CSS)
-│   ├── services/            # Service layer: pagination rules & ETL orchestration
-│   └── repositories/        # Data access layer: SQLAlchemy observation queries
+│   ├── static/js/           # Layered browser ES modules (api-client, models, views, pages)
+│   ├── ml/                  # ML algorithm registry (Dummy, KNN, SVM), pipelines & binary metrics
+│   ├── services/            # Service layer: observations, ETL, period averages, stats & ML
+│   └── repositories/        # Data access layer: SQLAlchemy queries (observations, period averages, analysis)
 ├── data/raw/                # Gitignored raw API caches (who/, worldbank/, owid/)
 ├── db/
 │   ├── schema.sql           # Star-like extended PostgreSQL schema design
 │   └── quality_checks.sql   # Lab 2 overview & 7 data quality SQL verification queries
 ├── docs/
-│   ├── img/                 # Lab 3 UI screenshots
+│   ├── img/                 # Lab 3, Lab 4, and Lab 5 UI screenshots
 │   ├── lab2_results.md      # Lab 2 outputs: IQR outliers, idempotency, 7 SQL checks
 │   ├── lab3_results.md      # Lab 3 screenshots, layer traces & architecture check
+│   ├── lab4_results.md      # Lab 4 REST API contract, CSR layers & verification
+│   ├── lab5_results.md      # Lab 5 analysis plan, real-data statistical & ML results
 │   └── prompts/
 │       ├── lab2.md          # Lab 2 AI prompt log
-│       └── lab3.md          # Lab 3 AI prompt log
+│       ├── lab3.md          # Lab 3 AI prompt log
+│       ├── lab4.md          # Lab 4 AI prompt log
+│       └── lab5.md          # Lab 5 AI prompt log
 ├── etl/
 │   ├── extract_*.py         # WHO GHO, World Bank, and OWID raw extractors
 │   ├── transform_*.py       # Raw-to-normalized DataFrame transforms + json_types.py
@@ -140,21 +146,23 @@ All imports are **idempotent** (`INSERT ... ON CONFLICT ON CONSTRAINT uq_observa
 
 ---
 
-## Running the Server-Side Rendered Web Application (Lab 3)
+## Running the Web Application (Labs 3, 4 & 5)
 
-* **Run the web application (SSR + CSR + REST API):**
+* **Run the web application (SSR + CSR + REST API + Statistical Analysis + ML Classification):**
   ```bash
   uvicorn app.main:app --reload
   ```
   * **Observations (SSR, Lab 3):** `http://127.0.0.1:8000/` — filterable table + browser ETL buttons.
   * **Averages per period (CSR, Lab 4):** `http://127.0.0.1:8000/period-averages` — interactive Chart.js line chart + table updated via `fetch()` without reloading the page.
-  * **REST API Swagger UI (Lab 4):** `http://127.0.0.1:8000/api/docs` (OpenAPI JSON at `/api/openapi.json`).
+  * **Statistical analysis (Lab 5):** `http://127.0.0.1:8000/analysis` — server-computed group comparisons (Mann-Whitney U / Kruskal-Wallis H), per-country OLS trends with 95% CIs, and Pearson/Spearman/controlled OLS scatter plots rendered with Plotly.
+  * **Classification (Lab 5):** `http://127.0.0.1:8000/classification` — leak-free malaria incidence reduction classification (Dummy baseline, KNN, SVM; Hold-out, Leave-One-Out, and Nested CV) with dynamic hyperparameter forms and multi-run comparison.
+  * **REST API Swagger UI (Labs 4 & 5):** `http://127.0.0.1:8000/api/docs` (OpenAPI JSON at `/api/openapi.json`).
 
 ---
 
 ## Verification & Tests
 
-* **Run all layered tests (architecture, ETL, service, repository, controller):**
+* **Run all 104 layered tests (architecture, ETL, service, repository, REST API, SSR/CSR pages, stats & ML):**
   ```bash
   python -m pytest -v
   ```
@@ -163,4 +171,4 @@ All imports are **idempotent** (`INSERT ... ON CONFLICT ON CONSTRAINT uq_observa
   psql -U gh_user -h localhost -d global_health -f db/quality_checks.sql
   ```
 * **Explore raw downloads & missingness:** Open [notebooks/01_explore_raw_data.ipynb](notebooks/01_explore_raw_data.ipynb) in Jupyter or VS Code.
-* **Read lab results & prompt logs:** See [docs/lab2_results.md](docs/lab2_results.md), [docs/lab3_results.md](docs/lab3_results.md), [docs/prompts/lab2.md](docs/prompts/lab2.md), and [docs/prompts/lab3.md](docs/prompts/lab3.md).
+* **Read lab results & prompt logs:** See [docs/lab2_results.md](docs/lab2_results.md), [docs/lab3_results.md](docs/lab3_results.md), [docs/lab4_results.md](docs/lab4_results.md), [docs/lab5_results.md](docs/lab5_results.md), and `docs/prompts/lab2.md`–`lab5.md`.
