@@ -1,26 +1,31 @@
-"""FastAPI application factory registering the Lab 3 SSR routers."""
+"""FastAPI application factory registering SSR views, JSON REST APIs, and static files."""
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from app.controllers import etl_controller, observation_controller
+from app.controllers.api import API_DOCS_URL, reference_data_api
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
 def create_app() -> FastAPI:
-    """Create the server-side rendered FastAPI application.
-
-    No JSON API is exposed in Lab 3, so the automatic OpenAPI schema and docs
-    endpoints are disabled until Lab 4.
-    """
+    """Build the FastAPI app serving both SSR HTML pages and documented REST APIs."""
     app = FastAPI(
         title="Global Health Data Platform — Malaria in Sub-Saharan Africa",
-        openapi_url=None,
-        docs_url=None,
+        openapi_url="/api/openapi.json",
+        docs_url=API_DOCS_URL,
         redoc_url=None,
     )
+    STATIC_DIR.mkdir(parents=True, exist_ok=True)
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     app.include_router(observation_controller.router)
     app.include_router(etl_controller.router)
+    app.include_router(reference_data_api.router)
     return app
 
 

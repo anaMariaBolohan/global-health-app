@@ -6,7 +6,15 @@ import math
 from dataclasses import dataclass
 from typing import Protocol
 
-from app.domain import FilterOptions, ObservationCriteria, ObservationListItem, Option
+from app.domain import (
+    CountryInfo,
+    FilterOptions,
+    IndicatorInfo,
+    ObservationCriteria,
+    ObservationListItem,
+    Option,
+)
+from app.errors import UnknownIndicatorError
 from app.models import Sex
 
 DEFAULT_PAGE_SIZE = 25
@@ -33,9 +41,22 @@ class ObservationRepositoryProtocol(Protocol):
 
     def list_countries(self) -> list[Option]: ...
 
+    def list_country_infos(
+        self,
+        *,
+        region: str | None = None,
+        subregion: str | None = None,
+    ) -> list[CountryInfo]: ...
+
     def list_indicators(self) -> list[Option]: ...
 
+    def list_indicator_infos(self) -> list[IndicatorInfo]: ...
+
+    def find_indicator(self, code: str) -> IndicatorInfo | None: ...
+
     def list_regions(self) -> list[Option]: ...
+
+    def list_subregions(self) -> list[str]: ...
 
 
 @dataclass(frozen=True)
@@ -103,3 +124,30 @@ class ObservationService:
             regions=self._repository.list_regions(),
             sexes=[Option(value=sex.value, label=_SEX_LABELS[sex]) for sex in Sex],
         )
+
+    def list_regions(self) -> list[str]:
+        """Return distinct region names for the REST reference API."""
+        return [opt.value for opt in self._repository.list_regions()]
+
+    def list_subregions(self) -> list[str]:
+        """Return distinct UN geoscheme subregions inside Sub-Saharan Africa."""
+        return self._repository.list_subregions()
+
+    def list_countries(
+        self,
+        region: str | None = None,
+        subregion: str | None = None,
+    ) -> list[CountryInfo]:
+        """Return countries filtered by optional region or subregion."""
+        return self._repository.list_country_infos(region=region, subregion=subregion)
+
+    def list_indicators(self) -> list[IndicatorInfo]:
+        """Return all indicators available in the catalog."""
+        return self._repository.list_indicator_infos()
+
+    def get_indicator(self, code: str) -> IndicatorInfo:
+        """Return one indicator's metadata or raise UnknownIndicatorError."""
+        info = self._repository.find_indicator(code)
+        if info is None:
+            raise UnknownIndicatorError(f"unknown indicator {code!r}")
+        return info

@@ -17,7 +17,7 @@ from etl.step_result import StepResult, StepStatus
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
-router = APIRouter(prefix="/actions")
+router = APIRouter(prefix="/actions", include_in_schema=False)
 
 
 def _render_step_results(

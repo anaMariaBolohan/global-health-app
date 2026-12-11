@@ -59,3 +59,77 @@ class FilterOptions:
     indicators: list[Option]
     regions: list[Option]
     sexes: list[Option]
+
+
+@dataclass(frozen=True)
+class CountryInfo:
+    """Reference metadata for one Sub-Saharan African country."""
+
+    iso3: str
+    name: str
+    region: str | None = None
+    subregion: str | None = None
+
+
+@dataclass(frozen=True)
+class IndicatorInfo:
+    """Detailed metadata for one indicator stored in the catalog."""
+
+    code: str
+    name: str
+    unit: str | None
+    category: str | None = None
+    description: str | None = None
+
+
+@dataclass(frozen=True)
+class Period:
+    """Inclusive year bucket used for multi-year average comparisons."""
+
+    start: int
+    end: int
+
+    @property
+    def label(self) -> str:
+        return str(self.start) if self.start == self.end else f"{self.start}–{self.end}"
+
+
+@dataclass(frozen=True)
+class PeriodAverageQuery:
+    """Parameters for computing per-country averages over fixed year buckets."""
+
+    indicator_code: str
+    country_iso3s: tuple[str, ...]
+    first_year: int = 2000
+    last_year: int = 2024
+    period_years: int = 5
+    sex: Sex = Sex.BOTH
+
+
+@dataclass(frozen=True)
+class PeriodAverage:
+    """One aggregated row returned by PostgreSQL for a country and year bucket."""
+
+    country_iso3: str
+    country_name: str
+    period_start: int
+    average: Decimal
+    observation_count: int
+
+
+@dataclass(frozen=True)
+class CountrySeries:
+    """One country's aligned sequence of period averages (None where no data exists)."""
+
+    country_iso3: str
+    country_name: str
+    averages: tuple[Decimal | None, ...]
+
+
+@dataclass(frozen=True)
+class PeriodAverageReport:
+    """Complete period-average report assembled by PeriodAverageService."""
+
+    indicator: IndicatorInfo
+    periods: tuple[Period, ...]
+    series: tuple[CountrySeries, ...]

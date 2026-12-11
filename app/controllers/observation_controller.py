@@ -17,7 +17,7 @@ from app.services.observation_service import ObservationService
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
-router = APIRouter()
+router = APIRouter(include_in_schema=False)
 
 
 def observation_criteria(

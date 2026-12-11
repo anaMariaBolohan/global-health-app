@@ -5,7 +5,13 @@ from __future__ import annotations
 from sqlalchemy import ColumnElement, Select, func, select
 from sqlalchemy.orm import Session
 
-from app.domain import ObservationCriteria, ObservationListItem, Option
+from app.domain import (
+    CountryInfo,
+    IndicatorInfo,
+    ObservationCriteria,
+    ObservationListItem,
+    Option,
+)
 from app.models import Country, Indicator, Observation, Sex
 
 # Total ordering ending with the primary key so LIMIT/OFFSET pagination never
@@ -122,6 +128,25 @@ class ObservationRepository:
             for iso3, name in self._session.execute(query).all()
         ]
 
+    def list_country_infos(
+        self,
+        *,
+        region: str | None = None,
+        subregion: str | None = None,
+    ) -> list[CountryInfo]:
+        """Return country metadata records, optionally filtered by region or subregion."""
+        query = select(
+            Country.iso3, Country.name, Country.region, Country.subregion
+        ).order_by(Country.name)
+        if region is not None:
+            query = query.where(Country.region == region)
+        if subregion is not None:
+            query = query.where(Country.subregion == subregion)
+        return [
+            CountryInfo(iso3=row.iso3, name=row.name, region=row.region, subregion=row.subregion)
+            for row in self._session.execute(query).all()
+        ]
+
     def list_indicators(self) -> list[Option]:
         """Return all indicators ordered by name as drop-down options."""
         query = select(Indicator.code, Indicator.name).order_by(Indicator.name)
@@ -129,6 +154,46 @@ class ObservationRepository:
             Option(value=code, label=f"{name} [{code}]")
             for code, name in self._session.execute(query).all()
         ]
+
+    def list_indicator_infos(self) -> list[IndicatorInfo]:
+        """Return full indicator metadata ordered alphabetically by name."""
+        query = select(
+            Indicator.code,
+            Indicator.name,
+            Indicator.unit,
+            Indicator.category,
+            Indicator.description,
+        ).order_by(Indicator.name)
+        return [
+            IndicatorInfo(
+                code=row.code,
+                name=row.name,
+                unit=row.unit,
+                category=row.category,
+                description=row.description,
+            )
+            for row in self._session.execute(query).all()
+        ]
+
+    def find_indicator(self, code: str) -> IndicatorInfo | None:
+        """Look up one indicator by its unique code, returning None if absent."""
+        query = select(
+            Indicator.code,
+            Indicator.name,
+            Indicator.unit,
+            Indicator.category,
+            Indicator.description,
+        ).where(Indicator.code == code)
+        row = self._session.execute(query).first()
+        if row is None:
+            return None
+        return IndicatorInfo(
+            code=row.code,
+            name=row.name,
+            unit=row.unit,
+            category=row.category,
+            description=row.description,
+        )
 
     def list_regions(self) -> list[Option]:
         """Return distinct non-null regions ordered alphabetically."""
@@ -142,3 +207,13 @@ class ObservationRepository:
             Option(value=region, label=region)
             for region in self._session.scalars(query).all()
         ]
+
+    def list_subregions(self) -> list[str]:
+        """Return distinct non-null Sub-Saharan African subregions ordered alphabetically."""
+        query = (
+            select(Country.subregion)
+            .where(Country.subregion.is_not(None))
+            .distinct()
+            .order_by(Country.subregion)
+        )
+        return list(self._session.scalars(query).all())
