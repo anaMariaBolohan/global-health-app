@@ -23,8 +23,9 @@ global_health_app/
 │   ├── models.py            # ORM models (Source, Country, Indicator, Observation, ImportLog, Sex)
 │   ├── create_tables.py     # Initial table creation helper (Lab 1)
 │   ├── controllers/         # Presentation layer: SSR/CSR page routes, REST APIs & Plotly figures
-│   ├── templates/           # Presentation layer: Jinja2 views (Pico CSS)
-│   ├── static/js/           # Layered browser ES modules (api-client, models, views, pages)
+│   ├── templates/           # Presentation layer: Jinja2 views
+│   ├── static/css/          # Custom dark-slate surveillance theme (vita.css)
+│   ├── static/js/           # Layered browser ES modules (api-client, models, views, pages, dot-matrix)
 │   ├── ml/                  # ML algorithm registry (Dummy, KNN, SVM), pipelines & binary metrics
 │   ├── services/            # Service layer: observations, ETL, period averages, stats & ML
 │   └── repositories/        # Data access layer: SQLAlchemy queries (observations, period averages, analysis)
@@ -37,12 +38,7 @@ global_health_app/
 │   ├── lab2_results.md      # Lab 2 outputs: IQR outliers, idempotency, 7 SQL checks
 │   ├── lab3_results.md      # Lab 3 screenshots, layer traces & architecture check
 │   ├── lab4_results.md      # Lab 4 REST API contract, CSR layers & verification
-│   ├── lab5_results.md      # Lab 5 analysis plan, real-data statistical & ML results
-│   └── prompts/
-│       ├── lab2.md          # Lab 2 AI prompt log
-│       ├── lab3.md          # Lab 3 AI prompt log
-│       ├── lab4.md          # Lab 4 AI prompt log
-│       └── lab5.md          # Lab 5 AI prompt log
+│   └── lab5_results.md      # Lab 5 analysis plan, real-data statistical & ML results
 ├── etl/
 │   ├── extract_*.py         # WHO GHO, World Bank, and OWID raw extractors
 │   ├── transform_*.py       # Raw-to-normalized DataFrame transforms + json_types.py
@@ -162,7 +158,7 @@ All imports are **idempotent** (`INSERT ... ON CONFLICT ON CONSTRAINT uq_observa
 
 ## Verification & Tests
 
-* **Run all 104 layered tests (architecture, ETL, service, repository, REST API, SSR/CSR pages, stats & ML):**
+* **Run all 106 layered tests (architecture, ETL, service, repository, REST API, SSR/CSR pages, stats & ML):**
   ```bash
   python -m pytest -v
   ```
@@ -171,4 +167,4 @@ All imports are **idempotent** (`INSERT ... ON CONFLICT ON CONSTRAINT uq_observa
   psql -U gh_user -h localhost -d global_health -f db/quality_checks.sql
   ```
 * **Explore raw downloads & missingness:** Open [notebooks/01_explore_raw_data.ipynb](notebooks/01_explore_raw_data.ipynb) in Jupyter or VS Code.
-* **Read lab results & prompt logs:** See [docs/lab2_results.md](docs/lab2_results.md), [docs/lab3_results.md](docs/lab3_results.md), [docs/lab4_results.md](docs/lab4_results.md), [docs/lab5_results.md](docs/lab5_results.md), and `docs/prompts/lab2.md`–`lab5.md`.
+* **Read lab results:** See [docs/lab2_results.md](docs/lab2_results.md), [docs/lab3_results.md](docs/lab3_results.md), [docs/lab4_results.md](docs/lab4_results.md), and [docs/lab5_results.md](docs/lab5_results.md).

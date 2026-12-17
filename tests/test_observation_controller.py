@@ -108,6 +108,25 @@ def test_sex_filter_shows_exact_matching_row_and_ignores_unknown_code(
     assert "9</strong> rows" in resp_invalid.text
 
 
+def test_sort_filter_applies_order_persists_in_pagination_and_ignores_unknown(
+    app: FastAPI,
+    client: TestClient,
+    repository: ObservationRepository,
+) -> None:
+    _use_paged_repo(app, repository, page_size=4)
+
+    resp = client.get("/?sort=country_desc")
+    assert resp.status_code == 200
+    assert 'value="country_desc"' in resp.text
+    assert "sort=country_desc&amp;page=2" in resp.text
+    tbody = resp.text.split("<tbody>", 1)[1].split("</tbody>", 1)[0]
+    assert tbody.index("Romania (ROU)") < tbody.index("Nigeria (NGA)")
+
+    resp_bad = client.get("/?sort=not_a_real_sort")
+    assert resp_bad.status_code == 200
+    assert "9</strong> rows" in resp_bad.text
+
+
 def test_template_autoescapes_html_in_values(app: FastAPI, client: TestClient) -> None:
     class _XssRepo:
         def find(self, criteria: ObservationCriteria, *, limit: int, offset: int) -> list[ObservationListItem]:
