@@ -13,15 +13,16 @@ import plotly.graph_objects as go
 
 from app.domain import GroupComparison, RelationshipResult, TrendsResult
 
+# Soft luminous serious earth-clinical palette matching sandstone UI accents
 _PALETTE = (
-    "#0f766e",
-    "#c2410c",
-    "#1d4ed8",
-    "#a21caf",
-    "#b45309",
-    "#15803d",
-    "#be123c",
-    "#4338ca",
+    "#85b8ad",
+    "#d18678",
+    "#8faed1",
+    "#d4b483",
+    "#ab9ec9",
+    "#94ba92",
+    "#c99487",
+    "#9ea9b8",
 )
 
 
@@ -29,7 +30,11 @@ def _axis_label(name: str, unit: str | None, *, is_log10: bool = False) -> str:
     prefix = "log10(" if is_log10 else ""
     suffix = ")" if is_log10 else ""
     base = f"{prefix}{name}{suffix}"
-    return f"{base} ({unit})" if unit else base
+    if not unit:
+        return base
+    if len(base) + len(unit) > 36:
+        return f"{base}<br>({unit})"
+    return f"{base} ({unit})"
 
 
 def _base_layout(
@@ -39,12 +44,40 @@ def _base_layout(
     title: str,
 ) -> dict[str, Any]:
     return {
-        "title": {"text": title, "font": {"size": 15}},
-        "xaxis": {"title": {"text": x_title}},
-        "yaxis": {"title": {"text": y_title}},
-        "template": "plotly_white",
-        "margin": {"l": 60, "r": 24, "t": 48, "b": 56},
-        "legend": {"orientation": "h", "y": -0.22},
+        "title": {
+            "text": title,
+            "font": {"size": 14, "color": "#f1f3f6", "family": "Plus Jakarta Sans, sans-serif"},
+            "x": 0.02,
+            "xanchor": "left",
+        },
+        "font": {"color": "#adb6c4", "family": "Plus Jakarta Sans, sans-serif", "size": 12},
+        "paper_bgcolor": "#1d232c",
+        "plot_bgcolor": "#14181f",
+        "xaxis": {
+            "title": {"text": x_title, "font": {"color": "#dce2eb"}},
+            "automargin": True,
+            "gridcolor": "rgba(232, 224, 212, 0.07)",
+            "zerolinecolor": "rgba(232, 224, 212, 0.16)",
+            "tickfont": {"color": "#adb6c4"},
+        },
+        "yaxis": {
+            "title": {"text": y_title, "font": {"color": "#dce2eb"}},
+            "automargin": True,
+            "gridcolor": "rgba(232, 224, 212, 0.07)",
+            "zerolinecolor": "rgba(232, 224, 212, 0.16)",
+            "tickfont": {"color": "#adb6c4"},
+        },
+        "margin": {"l": 64, "r": 24, "t": 54, "b": 60},
+        "legend": {
+            "orientation": "h",
+            "y": -0.22,
+            "font": {"color": "#dce2eb"},
+        },
+        "hoverlabel": {
+            "bgcolor": "#252c38",
+            "bordercolor": "rgba(232,224,212,0.2)",
+            "font": {"color": "#f1f3f6", "family": "Plus Jakarta Sans, sans-serif"},
+        },
     }
 
 
@@ -61,9 +94,9 @@ def box_plot(comparison: GroupComparison) -> dict[str, Any]:
                 boxpoints="all",
                 jitter=0.35,
                 pointpos=-1.6,
-                marker={"color": color, "size": 6, "opacity": 0.8},
-                line={"color": color},
-                hovertemplate="%{text}<br>%{y:.2f}<extra>%{fullData.name}</extra>",
+                marker={"color": color, "size": 7, "opacity": 0.9},
+                line={"color": color, "width": 2},
+                hovertemplate="<b>%{text}</b><br>%{y:.2f}<extra>%{fullData.name}</extra>",
             )
         )
 
@@ -97,8 +130,8 @@ def trend_lines(result: TrendsResult) -> dict[str, Any]:
                 mode="markers",
                 name=trend.country_name,
                 legendgroup=trend.country_iso3,
-                marker={"color": color, "size": 6, "opacity": 0.75},
-                hovertemplate=f"{trend.country_name} (%{{x}}): %{{y:.2f}}<extra></extra>",
+                marker={"color": color, "size": 6.5, "opacity": 0.8},
+                hovertemplate=f"<b>{trend.country_name}</b> (%{{x}}): %{{y:.2f}}<extra></extra>",
             )
         )
         fig.add_trace(
@@ -109,7 +142,7 @@ def trend_lines(result: TrendsResult) -> dict[str, Any]:
                 name=f"{trend.country_name} OLS ({trend.slope.value:+.2f}/yr)",
                 legendgroup=trend.country_iso3,
                 showlegend=False,
-                line={"color": color, "width": 2, "dash": "solid"},
+                line={"color": color, "width": 2.6, "dash": "solid"},
                 hoverinfo="skip",
             )
         )
@@ -144,8 +177,13 @@ def scatter_with_line(result: RelationshipResult) -> dict[str, Any]:
                 mode="markers",
                 name=group_name,
                 text=[f"{p.country_name} ({p.country_iso3})" for p in pts],
-                marker={"color": color, "size": 8, "opacity": 0.85},
-                hovertemplate="%{text}<br>x=%{x:.2f}, y=%{y:.2f}<extra>%{fullData.name}</extra>",
+                marker={
+                    "color": color,
+                    "size": 9,
+                    "opacity": 0.9,
+                    "line": {"color": "#14141b", "width": 1},
+                },
+                hovertemplate="<b>%{text}</b><br>x=%{x:.2f}, y=%{y:.2f}<extra>%{fullData.name}</extra>",
             )
         )
 
@@ -160,7 +198,7 @@ def scatter_with_line(result: RelationshipResult) -> dict[str, Any]:
             ],
             mode="lines",
             name=f"OLS: y = {result.intercept:.2f} {result.slope.value:+.2f}x",
-            line={"color": "#111827", "width": 2, "dash": "dash"},
+            line={"color": "#d8c2a5", "width": 2.4, "dash": "dash"},
             hoverinfo="skip",
         )
     )
