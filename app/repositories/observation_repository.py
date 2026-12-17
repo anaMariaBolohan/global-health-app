@@ -10,19 +10,66 @@ from app.domain import (
     IndicatorInfo,
     ObservationCriteria,
     ObservationListItem,
+    ObservationSort,
     Option,
 )
 from app.models import Country, Indicator, Observation, Sex
 
-# Total ordering ending with the primary key so LIMIT/OFFSET pagination never
-# repeats or skips rows that tie on country, year, indicator, and sex.
-_STABLE_ORDER = (
-    Country.name,
-    Observation.year.desc(),
-    Indicator.code,
-    Observation.sex,
-    Observation.observation_id,
-)
+# Every sort order ends with Observation.observation_id so LIMIT/OFFSET pagination
+# never repeats or skips rows on ties.
+_SORT_ORDERS: dict[ObservationSort, tuple[ColumnElement[object], ...]] = {
+    ObservationSort.COUNTRY_ASC: (
+        Country.name,
+        Observation.year.desc(),
+        Indicator.code,
+        Observation.sex,
+        Observation.observation_id,
+    ),
+    ObservationSort.COUNTRY_DESC: (
+        Country.name.desc(),
+        Observation.year.desc(),
+        Indicator.code,
+        Observation.sex,
+        Observation.observation_id,
+    ),
+    ObservationSort.YEAR_DESC: (
+        Observation.year.desc(),
+        Country.name,
+        Indicator.code,
+        Observation.observation_id,
+    ),
+    ObservationSort.YEAR_ASC: (
+        Observation.year.asc(),
+        Country.name,
+        Indicator.code,
+        Observation.observation_id,
+    ),
+    ObservationSort.VALUE_DESC: (
+        Observation.value.desc().nulls_last(),
+        Country.name,
+        Observation.year.desc(),
+        Observation.observation_id,
+    ),
+    ObservationSort.VALUE_ASC: (
+        Observation.value.asc().nulls_last(),
+        Country.name,
+        Observation.year.desc(),
+        Observation.observation_id,
+    ),
+    ObservationSort.INDICATOR_ASC: (
+        Indicator.name,
+        Country.name,
+        Observation.year.desc(),
+        Observation.observation_id,
+    ),
+    ObservationSort.OUTLIERS_FIRST: (
+        Observation.is_outlier.desc(),
+        Observation.value.desc().nulls_last(),
+        Country.name,
+        Observation.year.desc(),
+        Observation.observation_id,
+    ),
+}
 
 
 def _conditions(criteria: ObservationCriteria) -> list[ColumnElement[bool]]:
@@ -88,9 +135,10 @@ class ObservationRepository:
         offset: int,
     ) -> list[ObservationListItem]:
         """Return one slice of matching observations in deterministic order."""
+        order_by = _SORT_ORDERS.get(criteria.sort, _SORT_ORDERS[ObservationSort.COUNTRY_ASC])
         query = (
             _matching_observations(criteria)
-            .order_by(*_STABLE_ORDER)
+            .order_by(*order_by)
             .limit(limit)
             .offset(offset)
         )

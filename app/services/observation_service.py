@@ -12,6 +12,7 @@ from app.domain import (
     IndicatorInfo,
     ObservationCriteria,
     ObservationListItem,
+    ObservationSort,
     Option,
 )
 from app.errors import UnknownIndicatorError
@@ -23,6 +24,17 @@ _SEX_LABELS: dict[Sex, str] = {
     Sex.BOTH: "BTSX — Both sexes",
     Sex.MALE: "MLE — Male",
     Sex.FEMALE: "FMLE — Female",
+}
+
+_SORT_LABELS: dict[ObservationSort, str] = {
+    ObservationSort.COUNTRY_ASC: "Country (A → Z)",
+    ObservationSort.COUNTRY_DESC: "Country (Z → A)",
+    ObservationSort.YEAR_DESC: "Year (Newest → Oldest)",
+    ObservationSort.YEAR_ASC: "Year (Oldest → Newest)",
+    ObservationSort.VALUE_DESC: "Value (Highest → Lowest)",
+    ObservationSort.VALUE_ASC: "Value (Lowest → Highest)",
+    ObservationSort.INDICATOR_ASC: "Indicator (A → Z)",
+    ObservationSort.OUTLIERS_FIRST: "IQR Outliers First",
 }
 
 
@@ -123,6 +135,10 @@ class ObservationService:
             indicators=self._repository.list_indicators(),
             regions=self._repository.list_regions(),
             sexes=[Option(value=sex.value, label=_SEX_LABELS[sex]) for sex in Sex],
+            sort_options=[
+                Option(value=sort.value, label=_SORT_LABELS[sort])
+                for sort in ObservationSort
+            ],
         )
 
     def list_regions(self) -> list[str]:

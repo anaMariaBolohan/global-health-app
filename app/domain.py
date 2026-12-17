@@ -6,15 +6,29 @@ HTTP request objects out of services and repositories.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
+from enum import StrEnum
 
 from app.models import Sex
 
 
+class ObservationSort(StrEnum):
+    """Supported deterministic sort orders for browsing observations."""
+
+    COUNTRY_ASC = "country_asc"
+    COUNTRY_DESC = "country_desc"
+    YEAR_DESC = "year_desc"
+    YEAR_ASC = "year_asc"
+    VALUE_DESC = "value_desc"
+    VALUE_ASC = "value_asc"
+    INDICATOR_ASC = "indicator_asc"
+    OUTLIERS_FIRST = "outliers_first"
+
+
 @dataclass(frozen=True)
 class ObservationCriteria:
-    """Filters for observations; ``None`` means 'do not filter on this'."""
+    """Filters and sort order for observations; ``None`` means 'do not filter on this'."""
 
     country_iso3: str | None = None
     indicator_code: str | None = None
@@ -22,6 +36,7 @@ class ObservationCriteria:
     sex: Sex | None = None
     year_from: int | None = None
     year_to: int | None = None
+    sort: ObservationSort = ObservationSort.COUNTRY_ASC
 
 
 @dataclass(frozen=True)
@@ -59,6 +74,7 @@ class FilterOptions:
     indicators: list[Option]
     regions: list[Option]
     sexes: list[Option]
+    sort_options: list[Option] = field(default_factory=list)
 
 
 @dataclass(frozen=True)

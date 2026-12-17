@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.domain import ObservationCriteria, ObservationListItem, Option
+from app.domain import ObservationCriteria, ObservationListItem, ObservationSort, Option
 from app.models import Sex
 from app.repositories.observation_repository import ObservationRepository
 
@@ -91,3 +91,33 @@ def test_lookup_lists(repository: ObservationRepository) -> None:
         "NY.GDP.PCAP.CD",
         "MALARIA_EST_INCIDENCE",
     ]
+
+
+def test_find_supports_all_sort_modes(repository: ObservationRepository) -> None:
+    by_val_desc = repository.find(
+        ObservationCriteria(sort=ObservationSort.VALUE_DESC), limit=100, offset=0
+    )
+    values_desc = [item.value for item in by_val_desc if item.value is not None]
+    assert values_desc == sorted(values_desc, reverse=True)
+
+    by_val_asc = repository.find(
+        ObservationCriteria(sort=ObservationSort.VALUE_ASC), limit=100, offset=0
+    )
+    values_asc = [item.value for item in by_val_asc if item.value is not None]
+    assert values_asc == sorted(values_asc)
+
+    by_country_desc = repository.find(
+        ObservationCriteria(sort=ObservationSort.COUNTRY_DESC), limit=100, offset=0
+    )
+    assert by_country_desc[0].country_iso3 == "ROU"
+
+    by_year_asc = repository.find(
+        ObservationCriteria(sort=ObservationSort.YEAR_ASC), limit=100, offset=0
+    )
+    years = [item.year for item in by_year_asc]
+    assert years == sorted(years)
+
+    outliers_first = repository.find(
+        ObservationCriteria(sort=ObservationSort.OUTLIERS_FIRST), limit=100, offset=0
+    )
+    assert outliers_first[0].is_outlier is True

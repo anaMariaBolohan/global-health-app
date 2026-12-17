@@ -9,7 +9,12 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
-from app.controllers.form_fields import blank_to_none, to_int_or_none, to_sex_or_none
+from app.controllers.form_fields import (
+    blank_to_none,
+    to_int_or_none,
+    to_sex_or_none,
+    to_sort_or_default,
+)
 from app.dependencies import get_observation_service
 from app.domain import ObservationCriteria
 from app.services.observation_service import ObservationService
@@ -27,6 +32,7 @@ def observation_criteria(
     sex: str | None = None,
     year_from: str | None = None,
     year_to: str | None = None,
+    sort: str | None = None,
 ) -> ObservationCriteria:
     """Parse the filter form's query parameters; blank or invalid values are ignored."""
     return ObservationCriteria(
@@ -36,6 +42,7 @@ def observation_criteria(
         sex=to_sex_or_none(sex),
         year_from=to_int_or_none(year_from),
         year_to=to_int_or_none(year_to),
+        sort=to_sort_or_default(sort),
     )
 
 

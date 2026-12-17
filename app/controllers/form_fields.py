@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app.domain import ObservationSort
 from app.models import Sex
 
 
@@ -33,3 +34,14 @@ def to_sex_or_none(value: str | None) -> Sex | None:
         return Sex(cleaned.upper())
     except ValueError:
         return None
+
+
+def to_sort_or_default(value: str | None) -> ObservationSort:
+    """Parse an ObservationSort key, falling back to COUNTRY_ASC for blank or unknown input."""
+    cleaned = blank_to_none(value)
+    if cleaned is None:
+        return ObservationSort.COUNTRY_ASC
+    try:
+        return ObservationSort(cleaned.lower())
+    except ValueError:
+        return ObservationSort.COUNTRY_ASC
