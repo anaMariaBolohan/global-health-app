@@ -1,20 +1,160 @@
 {% extends "base.html" %}
-{% block title %}Observations — Malaria in Sub-Saharan Africa{% endblock %}
+{% block title %}Observations — Malaria Pulse{% endblock %}
+{% block section_title %}Observations Dashboard{% endblock %}
 
 {% block content %}
-  <h1>Malaria &amp; Socio-Economic Observations</h1>
-  <p class="subtitle">Server-side rendered view of cleaned WHO GHO, World Bank, and Our World in Data records stored in PostgreSQL.</p>
+  <!-- ==================================================================== -->
+  <!-- Exact Vita-Inspired Bento Hero + Interactive Halftone Africa Map     -->
+  <!-- ==================================================================== -->
+  <section class="vita-dashboard-grid" aria-label="Malaria overview">
+    <!-- LEFT HERO COLUMN: Pills + 2-Line Gradient Title + Interactive Africa Dot Map -->
+    <div class="vita-hero-left">
+      <div>
+        <div class="hero-pills">
+          <a class="vita-pill {{ 'active' if not criteria.indicator_code else '' }}" href="/">All Records</a>
+          <a class="vita-pill {{ 'active' if criteria.indicator_code == 'MALARIA_EST_INCIDENCE' else '' }}" href="/?indicator=MALARIA_EST_INCIDENCE">Incidence</a>
+          <a class="vita-pill {{ 'active' if criteria.indicator_code == 'MALARIA_EST_DEATHS' else '' }}" href="/?indicator=MALARIA_EST_DEATHS">Deaths</a>
+          <a class="vita-pill {{ 'active' if criteria.indicator_code == 'SH.MLR.NETS.ZS' else '' }}" href="/?indicator=SH.MLR.NETS.ZS">Bed-Nets</a>
+        </div>
+        <h1 class="gradient-title">Malaria<br>Overview</h1>
+      </div>
 
-  <section aria-label="ETL pipeline actions" class="actions-bar">
-    <form method="post" action="/actions/extract">
-      <button type="submit" class="secondary outline">Extract fresh data from sources</button>
-    </form>
-    <form method="post" action="/actions/load">
-      <button type="submit" class="contrast outline">Transform &amp; load data from local JSON/CSV files</button>
-    </form>
+      <div class="africa-stage">
+        <span class="hud-corner hud-tl" aria-hidden="true"></span>
+        <span class="hud-corner hud-tr" aria-hidden="true"></span>
+        <span class="hud-corner hud-bl" aria-hidden="true"></span>
+        <span class="hud-corner hud-br" aria-hidden="true"></span>
+
+        <span class="africa-hint">Sub-Saharan Burden Field &middot; Hover to ripple</span>
+        <canvas id="africa-dot-map" aria-label="Interactive halftone dot-matrix map of malaria burden across Sub-Saharan Africa"></canvas>
+
+        <div class="africa-legend" aria-hidden="true">
+          <span><i class="legend-swatch" style="background:#d66254;"></i>West / Central (High)</span>
+          <span><i class="legend-swatch" style="background:#c49e5c;"></i>East Africa (Moderate)</span>
+          <span><i class="legend-swatch" style="background:#45a89b;"></i>Southern (Low)</span>
+        </div>
+
+        <div class="pulse-float-card" id="africa-telemetry">
+          <div class="pulse-float-label">
+            <span class="pulse-dot" id="africa-telemetry-dot"></span>
+            <span id="africa-telemetry-region">West Africa Median</span>
+          </div>
+          <div class="pulse-float-val">
+            <span id="africa-telemetry-val" style="font-size: inherit; font-weight: inherit; color: inherit;">309.7</span>
+            <span>/ 1,000 at risk</span>
+          </div>
+          <svg width="100%" height="26" viewBox="0 0 170 26" fill="none" aria-hidden="true">
+            <path id="africa-telemetry-wave" d="M2 16 H28 L38 7 L49 22 L59 11 L68 16 H94 L103 4 L114 23 L125 12 L134 16 H168"
+                  stroke="#c45b4d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: Spacious 2-Block Layout (No crowding, zero duplication) -->
+    <div class="vita-hero-right" style="gap: 1.25rem;">
+      <!-- Block 1: Spacious 2x2 Sleek Overview Shortcut Tiles -->
+      <div class="bento-card" style="margin-bottom: 0; padding: 1.45rem 1.5rem;">
+        <div class="bento-card-head" style="margin-bottom: 0.9rem;">
+          <h3 class="section-dot" style="margin: 0;">Overview</h3>
+          <span class="ui-range" style="margin: 0;">2000–2024 &middot; Live PostgreSQL</span>
+        </div>
+
+        <div class="kpi-grid-2x2" style="margin-bottom: 0; gap: 0.85rem;">
+          <a class="vita-tile tile-mint" href="#observations-table">
+            <div class="tile-left">
+              <div class="tile-icon" aria-hidden="true">&#9678;</div>
+              <div>
+                <span class="tile-label">Matching Records</span>
+                <span class="tile-value">{{ observations.total_items }}</span>
+              </div>
+            </div>
+            <span class="tile-arrow" aria-hidden="true">&nearr;</span>
+          </a>
+
+          <a class="vita-tile tile-periwinkle" href="/period-averages">
+            <div class="tile-left">
+              <div class="tile-icon" aria-hidden="true">&#9737;</div>
+              <div>
+                <span class="tile-label">Countries Tracked</span>
+                <span class="tile-value">{{ options.countries|length }}</span>
+              </div>
+            </div>
+            <span class="tile-arrow" aria-hidden="true">&nearr;</span>
+          </a>
+
+          <a class="vita-tile tile-coral" href="/analysis">
+            <div class="tile-left">
+              <div class="tile-icon" aria-hidden="true">&#9829;</div>
+              <div>
+                <span class="tile-label">Health Indicators</span>
+                <span class="tile-value">{{ options.indicators|length }}</span>
+              </div>
+            </div>
+            <span class="tile-arrow" aria-hidden="true">&nearr;</span>
+          </a>
+
+          <a class="vita-tile tile-apricot" href="#observations-table">
+            <div class="tile-left">
+              <div class="tile-icon" aria-hidden="true">&#9201;</div>
+              <div>
+                <span class="tile-label">Current Page</span>
+                <span class="tile-value">{{ observations.number }} / {{ observations.total_pages }}</span>
+              </div>
+            </div>
+            <span class="tile-arrow" aria-hidden="true">&nearr;</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Block 2: Regional Burden Spectrum + Clean Side-by-Side ETL Sync -->
+      <div class="bento-card" style="margin-bottom: 0; flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 1.45rem 1.5rem;">
+        <div>
+          <div class="spectrum-top" style="margin-bottom: 0.5rem;">
+            <div>
+              <span class="tile-label" style="color: var(--text-secondary);">West Africa Mean Incidence (2015–19)</span>
+              <div class="spectrum-big">249.8 <span style="font-size: 0.8rem; font-weight: 500; color: var(--text-muted);">cases / 1,000</span></div>
+            </div>
+            <span class="spectrum-badge spectrum-badge-warn">High Burden</span>
+          </div>
+          <div class="spectrum-bar-wrap">
+            <div class="spectrum-marker" style="left: 62%;"></div>
+          </div>
+          <div class="spectrum-scale">
+            <span>0</span><span>100</span><span>200</span><span>300</span><span>400+</span>
+          </div>
+        </div>
+
+        <div class="etl-action-row" aria-label="ETL pipeline actions" style="align-items: stretch;">
+          <form method="post" action="/actions/extract" class="etl-action-form" style="display: flex;">
+            <button type="submit" class="etl-action-btn etl-coral" style="height: 100%;">
+              <span>
+                Extract Fresh Data
+                <small>WHO, World Bank &amp; OWID</small>
+              </span>
+              <span class="etl-btn-badge" aria-hidden="true">&nearr;</span>
+            </button>
+          </form>
+
+          <form method="post" action="/actions/load" class="etl-action-form" style="display: flex;">
+            <button type="submit" class="etl-action-btn etl-teal" style="height: 100%;">
+              <span>
+                Transform &amp; Load
+                <small>Clean, IQR flag &amp; upsert</small>
+              </span>
+              <span class="etl-btn-badge" aria-hidden="true">&nearr;</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
   </section>
 
-  <article>
+  <!-- Filter Bento Card -->
+  <section class="bento-card">
+    <div class="bento-card-head">
+      <h2 class="section-dot">Filter Observations</h2>
+    </div>
     <form method="get" action="/">
       <div class="filter-grid">
         <label>
@@ -80,88 +220,103 @@
           <input type="text" name="year_to" inputmode="numeric" placeholder="e.g. 2024"
                  value="{{ criteria.year_to if criteria.year_to is not none else '' }}">
         </label>
+
+        <label>
+          Sort by
+          <select name="sort">
+            {% for option in options.sort_options %}
+              <option value="{{ option.value }}"
+                {% if option.value == criteria.sort.value %}selected{% endif %}>
+                {{ option.label }}
+              </option>
+            {% endfor %}
+          </select>
+        </label>
       </div>
 
-      <div style="display: flex; gap: 0.75rem; align-items: center;">
-        <button type="submit" style="width: auto; margin-bottom: 0;">Apply filters</button>
-        <a href="/" role="button" class="secondary outline" style="margin-bottom: 0;">Reset</a>
+      <div class="btn-row">
+        <button type="submit">Apply filters</button>
+        <a href="/" role="button" class="outline">Reset</a>
       </div>
     </form>
-  </article>
+  </section>
 
-  <div class="pagination">
-    <p style="margin: 0;">
-      <strong>{{ observations.total_items }}</strong> rows &middot;
-      page <strong>{{ observations.number }}</strong> of <strong>{{ observations.total_pages }}</strong>
-    </p>
-    <div class="pagination-links">
-      {% if previous_url %}
-        <a href="{{ previous_url }}" role="button" class="outline">Previous</a>
-      {% endif %}
-      {% if next_url %}
-        <a href="{{ next_url }}" role="button" class="outline">Next</a>
-      {% endif %}
+  <!-- Data Table Bento Card -->
+  <section class="bento-card" id="observations-table">
+    <div class="pagination" style="margin-top: 0;">
+      <p style="margin: 0;">
+        <strong>{{ observations.total_items }}</strong> rows &middot;
+        page <strong>{{ observations.number }}</strong> of <strong>{{ observations.total_pages }}</strong>
+      </p>
+      <div class="pagination-links">
+        {% if previous_url %}
+          <a href="{{ previous_url }}" role="button" class="outline">Previous</a>
+        {% endif %}
+        {% if next_url %}
+          <a href="{{ next_url }}" role="button" class="outline">Next</a>
+        {% endif %}
+      </div>
     </div>
-  </div>
 
-  <figure>
-    <table role="grid">
-      <thead>
-        <tr>
-          <th>Country</th>
-          <th>Indicator</th>
-          <th>Year</th>
-          <th>Sex</th>
-          <th>Value</th>
-          <th>Unit</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for item in observations.items %}
+    <figure>
+      <table role="grid">
+        <thead>
           <tr>
-            <td>
-              {{ item.country_name }} ({{ item.country_iso3 }})
-              {% if item.subregion %}
-                <span class="ui-range">{{ item.subregion }}</span>
-              {% endif %}
-            </td>
-            <td>
-              {{ item.indicator_name }}
-              <span class="ui-range">{{ item.indicator_code }}</span>
-            </td>
-            <td>{{ item.year }}</td>
-            <td>{{ item.sex }}</td>
-            <td>
-              {{ "%.2f"|format(item.value) if item.value is not none else "-" }}
-              {% if item.is_outlier %}
-                <span class="badge badge-outlier" title="Flagged by per-indicator IQR rule">Outlier</span>
-              {% endif %}
-              {% if item.value_low is not none and item.value_high is not none %}
-                <span class="ui-range">95% UI: {{ "%.2f"|format(item.value_low) }}–{{ "%.2f"|format(item.value_high) }}</span>
-              {% endif %}
-            </td>
-            <td>{{ item.unit or "" }}</td>
+            <th>Country</th>
+            <th>Indicator</th>
+            <th>Year</th>
+            <th>Sex</th>
+            <th class="number">Value</th>
+            <th>Unit</th>
           </tr>
-        {% else %}
-          <tr>
-            <td colspan="6">No data matches these filters.</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </figure>
+        </thead>
+        <tbody>
+          {% for item in observations.items %}
+            <tr>
+              <td>
+                <strong>{{ item.country_name }} ({{ item.country_iso3 }})</strong>
+                {% if item.subregion %}
+                  <span class="ui-range">{{ item.subregion }}</span>
+                {% endif %}
+              </td>
+              <td>
+                {{ item.indicator_name }}
+                <span class="ui-range">{{ item.indicator_code }}</span>
+              </td>
+              <td>{{ item.year }}</td>
+              <td>{{ item.sex }}</td>
+              <td class="number">
+                <strong>{{ "%.2f"|format(item.value) if item.value is not none else "-" }}</strong>
+                {% if item.is_outlier %}
+                  <span class="badge badge-outlier" title="Flagged by per-indicator IQR rule">Outlier</span>
+                {% endif %}
+                {% if item.value_low is not none and item.value_high is not none %}
+                  <span class="ui-range">95% UI: {{ "%.2f"|format(item.value_low) }}–{{ "%.2f"|format(item.value_high) }}</span>
+                {% endif %}
+              </td>
+              <td>{{ item.unit or "" }}</td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="6">No data matches these filters.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </figure>
 
-  <div class="pagination">
-    <p style="margin: 0;">
-      Page {{ observations.number }} of {{ observations.total_pages }}
-    </p>
-    <div class="pagination-links">
-      {% if previous_url %}
-        <a href="{{ previous_url }}" role="button" class="outline">Previous</a>
-      {% endif %}
-      {% if next_url %}
-        <a href="{{ next_url }}" role="button" class="outline">Next</a>
-      {% endif %}
+    <div class="pagination" style="margin-bottom: 0;">
+      <p style="margin: 0;">
+        Page {{ observations.number }} of {{ observations.total_pages }}
+      </p>
+      <div class="pagination-links">
+        {% if previous_url %}
+          <a href="{{ previous_url }}" role="button" class="outline">Previous</a>
+        {% endif %}
+        {% if next_url %}
+          <a href="{{ next_url }}" role="button" class="outline">Next</a>
+        {% endif %}
+      </div>
     </div>
-  </div>
+  </section>
 {% endblock %}

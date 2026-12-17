@@ -1,44 +1,83 @@
 {% extends "base.html" %}
-{% block title %}{{ action }} result — Global Health Data Platform{% endblock %}
+{% block title %}{{ action }} result — Malaria Pulse{% endblock %}
+{% block section_title %}ETL Pipeline Run{% endblock %}
 
 {% block content %}
-  <h1>{{ action }} complete</h1>
-  <p class="subtitle">{{ description }}</p>
+  <div class="hero-header">
+    <div>
+      <h1 class="gradient-title">{{ action }} complete</h1>
+      <p class="hero-subtitle">{{ description }}</p>
+    </div>
+  </div>
 
-  <p>
-    <span class="badge badge-ok">{{ ok_count }} ok</span>
-    <span class="badge badge-skipped">{{ skipped_count }} skipped</span>
-    <span class="badge badge-failed">{{ failed_count }} failed</span>
-  </p>
+  <section class="kpi-grid">
+    <div class="vita-tile tile-mint">
+      <div class="tile-left">
+        <div class="tile-icon" aria-hidden="true">&#10003;</div>
+        <div>
+          <span class="tile-label">Succeeded</span>
+          <span class="tile-value">{{ ok_count }} ok</span>
+        </div>
+      </div>
+      <span class="tile-tag">Done</span>
+    </div>
 
-  <figure>
-    <table role="grid">
-      <thead>
-        <tr>
-          <th>Source</th>
-          <th>Item</th>
-          <th>Status</th>
-          <th>Details</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for step in results %}
+    <div class="vita-tile tile-apricot">
+      <div class="tile-left">
+        <div class="tile-icon" aria-hidden="true">&#8631;</div>
+        <div>
+          <span class="tile-label">Skipped</span>
+          <span class="tile-value">{{ skipped_count }} skipped</span>
+        </div>
+      </div>
+      <span class="tile-tag">Cached</span>
+    </div>
+
+    <div class="vita-tile tile-coral">
+      <div class="tile-left">
+        <div class="tile-icon" aria-hidden="true">!</div>
+        <div>
+          <span class="tile-label">Failed</span>
+          <span class="tile-value">{{ failed_count }} failed</span>
+        </div>
+      </div>
+      <span class="tile-tag">Check</span>
+    </div>
+  </section>
+
+  <section class="bento-card">
+    <div class="bento-card-head">
+      <h2 class="section-dot">Step-by-Step Pipeline Report</h2>
+      <a href="/" role="button" class="outline">Back to observations</a>
+    </div>
+
+    <figure>
+      <table role="grid">
+        <thead>
           <tr>
-            <td>{{ step.source }}</td>
-            <td><code>{{ step.item }}</code></td>
-            <td>
-              <span class="badge badge-{{ step.status }}">{{ step.status }}</span>
-            </td>
-            <td>{{ step.detail }}</td>
+            <th>Source</th>
+            <th>Item</th>
+            <th>Status</th>
+            <th>Details</th>
           </tr>
-        {% else %}
-          <tr>
-            <td colspan="4">No steps were executed.</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </figure>
-
-  <p><a href="/" role="button">Back to observations</a></p>
+        </thead>
+        <tbody>
+          {% for step in results %}
+            <tr>
+              <td><strong>{{ step.source }}</strong></td>
+              <td><code>{{ step.item }}</code></td>
+              <td>
+                <span class="badge badge-{{ step.status }}">{{ step.status }}</span>
+              </td>
+              <td>{{ step.detail }}</td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="4">No steps were executed.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </figure>
+  </section>
 {% endblock %}

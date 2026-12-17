@@ -1,154 +1,205 @@
 {% extends "base.html" %}
-{% block title %}Classification — Malaria Incidence Reduction{% endblock %}
+{% block title %}Classification — Malaria Pulse{% endblock %}
+{% block section_title %}Machine Learning Studio{% endblock %}
 
 {% block content %}
-<section>
-  <h1>Malaria Reduction Classification</h1>
-  <p class="subtitle">
-    Predict which Sub-Saharan African countries achieved a large drop in estimated malaria incidence
-    (<code>{{ target_indicator }}</code>: mean {{ start_period }} minus mean {{ end_period }} &ge; threshold)
-    using <strong>baseline {{ start_period }} indicators only</strong> — zero future leakage.
-  </p>
-</section>
+<div class="hero-dot-wrap">
+  <span class="hud-corner hud-tl" aria-hidden="true"></span>
+  <span class="hud-corner hud-tr" aria-hidden="true"></span>
+  <span class="hud-corner hud-bl" aria-hidden="true"></span>
+  <span class="hud-corner hud-br" aria-hidden="true"></span>
+  <canvas data-ambient-dots aria-hidden="true"></canvas>
+  <div class="hero-dot-content">
+    <div class="hero-pills">
+      <button type="button" class="vita-pill active preset-btn" data-preset="dummy">1. Majority Baseline</button>
+      <button type="button" class="vita-pill preset-btn" data-preset="knn5">2. KNN (k=5, LOO)</button>
+      <button type="button" class="vita-pill preset-btn" data-preset="svm_linear">3. Linear SVM (LOO)</button>
+      <button type="button" class="vita-pill preset-btn" data-preset="svm_nested">4. Nested CV (SVM)</button>
+    </div>
+    <h1 class="gradient-title">Classification Overview</h1>
+    <p class="hero-subtitle">
+      Can <strong>{{ start_period }}</strong> baseline socio-economic conditions predict which countries cut malaria incidence (<code>{{ target_indicator }}</code>) by at least <strong>{{ default_threshold | int }}</strong> cases/1,000 by <strong>{{ end_period }}</strong>?
+    </p>
+  </div>
+</div>
 
 <!-- ====================================================================== -->
-<!-- Configuration Form                                                     -->
+<!-- Two-Column Experiment Workspace                                        -->
 <!-- ====================================================================== -->
-<section class="panel">
-  <h2>1. Experiment Configuration</h2>
-  <form id="classification-form">
-    <div class="filter-grid">
+<div class="workspace-split">
+  <!-- Left: Experiment Builder -->
+  <aside class="bento-card workspace-rail">
+    <div class="bento-card-head">
+      <h2 class="section-dot">Experiment Setup</h2>
+    </div>
+
+    <form id="classification-form" class="stack-fields">
       <label>
         Algorithm
         <select name="algorithm" id="algorithm-select" required></select>
       </label>
+
+      <p id="algorithm-description" class="status-line" style="margin: -0.35rem 0 0;"></p>
+
+      <div class="stack-fields" id="algorithm-params"></div>
+
       <label>
         Validation method
         <select name="validation" id="validation-select">
           <option value="loo" selected>Leave-One-Out CV (LOO)</option>
           <option value="holdout">Hold-out split</option>
-          <option value="nested">Nested CV (outer LOO + inner GridSearch)</option>
+          <option value="nested">Nested CV (outer LOO + GridSearch)</option>
         </select>
       </label>
-      <label>
-        Reduction threshold (cases / 1,000)
-        <input type="number" name="threshold" value="{{ default_threshold }}" step="5" min="-500" max="1000" required>
-      </label>
-      <label>
-        Missing-value imputer
-        <select name="imputer_strategy">
-          <option value="median" selected>Median (fit on train fold)</option>
-          <option value="mean">Mean (fit on train fold)</option>
-        </select>
-      </label>
-    </div>
 
-    <p id="algorithm-description" class="subtitle" style="margin-top: 0.25rem;"></p>
-
-    <div class="filter-grid" id="algorithm-params"></div>
-
-    <label style="margin: 0.5rem 0 0.75rem;">
-      <input type="checkbox" name="scale" checked>
-      Apply <code>StandardScaler</code> inside the pipeline (critical for KNN and SVM)
-    </label>
-
-    <fieldset id="holdout-options" hidden>
-      <legend>Hold-out split settings</legend>
-      <div class="filter-grid">
+      <div class="field-row-2">
         <label>
-          Test fraction
-          <input type="number" name="test_size" value="0.25" min="0.1" max="0.5" step="0.05">
+          Drop threshold
+          <input type="number" name="threshold" value="{{ default_threshold }}" step="5" min="-500" max="1000" required>
         </label>
         <label>
-          Random seed
-          <input type="number" name="random_state" value="42" min="0" max="100000" step="1">
-        </label>
-        <label>
-          <input type="checkbox" name="stratify" checked>
-          Stratify split by class
-        </label>
-      </div>
-    </fieldset>
-
-    <fieldset id="nested-options" hidden>
-      <legend>Nested CV hyperparameter tuning</legend>
-      <div class="filter-grid">
-        <label>
-          Candidate values (comma-separated)
-          <input type="text" name="tuning_values" id="tuning-values-input" placeholder="e.g. 1, 3, 5, 7, 9">
-        </label>
-        <label>
-          Inner StratifiedKFold splits
-          <input type="number" name="inner_folds" value="3" min="2" max="10" step="1">
-        </label>
-        <label>
-          Inner CV scoring metric
-          <select name="scoring">
-            <option value="balanced_accuracy" selected>Balanced accuracy</option>
-            <option value="accuracy">Accuracy</option>
-            <option value="recall">Recall (sensitivity)</option>
+          Imputer (train fold)
+          <select name="imputer_strategy">
+            <option value="median" selected>Median</option>
+            <option value="mean">Mean</option>
           </select>
         </label>
       </div>
-    </fieldset>
 
-    <fieldset>
-      <legend>Baseline {{ start_period }} feature indicators (GDP per capita is log<sub>10</sub>-scaled automatically)</legend>
-      <div class="checkbox-grid" id="features-box"
-           data-target-indicator="{{ target_indicator }}"
-           data-default-features="{{ default_features }}"></div>
-    </fieldset>
+      <label class="inline-check">
+        <input type="checkbox" name="scale" checked>
+        <span>Standardize features (<code>StandardScaler</code> inside pipeline)</span>
+      </label>
 
-    <button type="submit" id="run-btn">Run evaluation</button>
-  </form>
+      <fieldset id="holdout-options" hidden>
+        <legend>Hold-out split</legend>
+        <div class="stack-fields">
+          <div class="field-row-2">
+            <label>
+              Test fraction
+              <input type="number" name="test_size" value="0.25" min="0.1" max="0.5" step="0.05">
+            </label>
+            <label>
+              Random seed
+              <input type="number" name="random_state" value="42" min="0" max="100000" step="1">
+            </label>
+          </div>
+          <label class="inline-check">
+            <input type="checkbox" name="stratify" checked>
+            <span>Stratify split by class</span>
+          </label>
+        </div>
+      </fieldset>
 
-  <p class="error-banner" id="classification-error" hidden></p>
-  <p id="classification-status" aria-live="polite"></p>
-</section>
+      <fieldset id="nested-options" hidden>
+        <legend>Nested CV tuning</legend>
+        <div class="stack-fields">
+          <label>
+            Candidate values (comma-separated)
+            <input type="text" name="tuning_values" id="tuning-values-input" placeholder="e.g. 1, 3, 5, 7, 9">
+          </label>
+          <div class="field-row-2">
+            <label>
+              Inner folds
+              <input type="number" name="inner_folds" value="3" min="2" max="10" step="1">
+            </label>
+            <label>
+              Scoring
+              <select name="scoring">
+                <option value="balanced_accuracy" selected>Balanced accuracy</option>
+                <option value="accuracy">Accuracy</option>
+                <option value="recall">Recall</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Baseline {{ start_period }} predictors (zero leakage)</legend>
+        <div class="checkbox-grid" id="features-box"
+             data-target-indicator="{{ target_indicator }}"
+             data-default-features="{{ default_features }}"></div>
+      </fieldset>
+
+      <button type="submit" id="run-btn">Run evaluation</button>
+    </form>
+
+    <p class="error-banner" id="classification-error" hidden></p>
+    <p class="status-line" id="classification-status" aria-live="polite"></p>
+  </aside>
+
+  <!-- Right: Latest Run Visual Verdict & Confusion Matrix -->
+  <section class="workspace-stage">
+    <div class="bento-card" id="latest-run-section" hidden>
+      <div class="bento-card-head">
+        <h2 class="section-dot" id="latest-run-heading">Latest Evaluation</h2>
+        <span class="status-chip" id="latest-run-meta"></span>
+      </div>
+
+      <!-- Vita-Style Accuracy Spectrum Gauge -->
+      <div class="spectrum-card">
+        <div class="spectrum-top">
+          <div>
+            <div class="tile-label" style="color: var(--text-secondary);">Overall Accuracy</div>
+            <div class="spectrum-big" id="accuracy-big">—</div>
+          </div>
+          <span class="spectrum-badge" id="verdict-badge">Benchmark</span>
+        </div>
+        <div class="spectrum-bar-wrap">
+          <div class="spectrum-marker" id="accuracy-marker" style="left: 50%;"></div>
+        </div>
+        <div class="spectrum-scale">
+          <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
+        </div>
+      </div>
+
+      <div class="takeaway" id="verdict-takeaway" hidden></div>
+
+      <!-- 4 Vibrant Vita Metric Tiles (2x2 bento grid) -->
+      <div class="kpi-grid-2x2" id="latest-metrics"></div>
+
+      <!-- Visual Color-Blocked 2x2 Confusion Matrix -->
+      <h3 class="section-dot" style="margin-top: 0.4rem;">Confusion Matrix</h3>
+      <div class="cm-grid" id="confusion-matrix"></div>
+
+      <details class="guide-box" id="misclassified-details">
+        <summary id="misclassified-summary">Misclassified countries</summary>
+        <figure style="margin-top: 0.75rem;"><table id="misclassified-table"></table></figure>
+      </details>
+    </div>
+  </section>
+</div>
 
 <!-- ====================================================================== -->
-<!-- Latest Run Result                                                      -->
+<!-- Run History & Side-by-Side Comparison                                  -->
 <!-- ====================================================================== -->
-<section class="panel" id="latest-run-section" hidden>
-  <h2 id="latest-run-heading">2. Latest Run Results</h2>
-  <div class="summary-strip" id="latest-metrics"></div>
-
-  <h3>Confusion Matrix</h3>
-  <figure><table id="confusion-matrix"></table></figure>
-
-  <details id="misclassified-details">
-    <summary id="misclassified-summary">Misclassified countries</summary>
-    <figure><table id="misclassified-table"></table></figure>
-  </details>
-</section>
-
-<!-- ====================================================================== -->
-<!-- Run History & Comparison                                               -->
-<!-- ====================================================================== -->
-<section class="panel">
-  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
-    <h2 style="margin: 0;">3. Run Comparison History</h2>
-    <button type="button" class="secondary outline" id="clear-history-btn">Clear history</button>
+<section class="bento-card">
+  <div class="bento-card-head">
+    <div>
+      <h2 class="section-dot">Run Comparison History</h2>
+      <p class="hero-subtitle" style="margin-top: 0.25rem;">
+        Tick two or more runs to compare metrics side-by-side. Settings that differ across the ticked runs are highlighted in amber.
+      </p>
+    </div>
+    <button type="button" class="outline" id="clear-history-btn">Clear history</button>
   </div>
-  <p class="subtitle" style="margin-top: 0.35rem;">
-    Tick two or more runs to compare their metrics side-by-side. Settings that differ across the ticked runs are highlighted.
-  </p>
 
   <figure><table id="history-table"></table></figure>
-  <div class="plot-box" id="comparison-chart"></div>
+  <div class="plot-box" id="comparison-chart" style="margin-top: 1.15rem;"></div>
 
-  <details>
-    <summary>How to interpret classification metrics &amp; validation</summary>
+  <details class="guide-box">
+    <summary>How to interpret these classification metrics</summary>
     <ul class="glossary">
-      <li><strong>Baseline (Majority Class):</strong> always predicts the most common class; any useful classifier should beat its accuracy and achieve non-zero sensitivity.</li>
+      <li><strong>Majority Baseline (Dummy):</strong> always predicts the most common class; any useful ML model should beat its accuracy or deliver meaningful specificity.</li>
       <li><strong>Sensitivity (Recall):</strong> share of true high-reduction countries correctly detected (<code>TP / (TP + FN)</code>).</li>
       <li><strong>Specificity:</strong> share of true low-reduction countries correctly detected (<code>TN / (TN + FP)</code>).</li>
-      <li><strong>Precision / NPV:</strong> probability a positive (or negative) prediction is right; displays <code>N/A</code> when the model never predicts that class.</li>
-      <li><strong>Leave-One-Out &amp; Nested CV:</strong> with ~46 Sub-Saharan African countries, LOO evaluates every country out-of-sample, and Nested CV tunes <code>k</code> or <code>C</code> strictly inside each training fold to prevent overfitting.</li>
+      <li><strong>Precision / NPV:</strong> probability a positive (or negative) prediction is right; displays <code>N/A</code> when the classifier never predicts that class.</li>
+      <li><strong>Leakage prevention:</strong> predictors come exclusively from <code>{{ start_period }}</code>, <code>{{ target_indicator }}</code> is forbidden as a feature, and imputation, scaling, and hyperparameter tuning run strictly inside training folds.</li>
     </ul>
   </details>
 </section>
 
 <script src="{{ plotly_js_url }}"></script>
-<script type="module" src="/static/js/classification-page.js"></script>
+<script type="module" src="/static/js/classification-page.js?v=6"></script>
 {% endblock %}

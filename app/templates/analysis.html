@@ -1,24 +1,41 @@
 {% extends "base.html" %}
-{% block title %}Statistical Analysis — Malaria in Sub-Saharan Africa{% endblock %}
+{% block title %}Statistical Analysis — Malaria Pulse{% endblock %}
+{% block section_title %}Statistical Analysis{% endblock %}
 
 {% block content %}
-<section>
-  <h1>Statistical Analysis</h1>
-  <p class="subtitle">
-    Sub-Saharan Africa malaria burden, socio-economic determinants, and long-term trends — computed on the server with SciPy and statsmodels, rendered interactively with Plotly.
-  </p>
-</section>
+<div class="hero-dot-wrap">
+  <span class="hud-corner hud-tl" aria-hidden="true"></span>
+  <span class="hud-corner hud-tr" aria-hidden="true"></span>
+  <span class="hud-corner hud-bl" aria-hidden="true"></span>
+  <span class="hud-corner hud-br" aria-hidden="true"></span>
+  <canvas data-ambient-dots aria-hidden="true"></canvas>
+  <div class="hero-dot-content">
+    <div class="hero-pills" role="navigation" aria-label="Jump to analysis">
+      <a class="vita-pill active" href="#chapter-groups">01 &middot; Group Comparison</a>
+      <a class="vita-pill" href="#chapter-trends">02 &middot; Country Trends</a>
+      <a class="vita-pill" href="#chapter-relationship">03 &middot; Drivers &amp; Confounding</a>
+    </div>
+    <h1 class="gradient-title">Statistical Overview</h1>
+    <p class="hero-subtitle">
+      Rank-based regional comparisons, 25-year linear trajectories, and confounder-adjusted relationships across Sub-Saharan Africa.
+    </p>
+  </div>
+</div>
 
 <!-- ====================================================================== -->
 <!-- 1. Group comparison                                                    -->
 <!-- ====================================================================== -->
-<section class="panel" data-analysis="groups">
-  <h2>1. Comparing Country Groups</h2>
-  <p>
-    Compare country-level multi-year means across Sub-Saharan African subregions or World Bank income groups using non-parametric rank tests (Mann-Whitney U for 2 groups, Kruskal-Wallis H for 3 or more).
-  </p>
+<section class="bento-card" id="chapter-groups" data-analysis="groups">
+  <div class="bento-card-head">
+    <div>
+      <h2 class="section-dot">1. Comparing Country Groups</h2>
+      <p class="hero-subtitle" style="margin-top: 0.25rem;">
+        Do malaria indicators differ meaningfully across Sub-Saharan subregions or World Bank income tiers?
+      </p>
+    </div>
+  </div>
 
-  <form data-form="groups">
+  <form data-form="groups" style="margin-bottom: 1.15rem;">
     <div class="filter-grid">
       <label>
         Indicator
@@ -41,26 +58,29 @@
       </label>
     </div>
 
-    <fieldset>
-      <legend>Select at least 2 groups to compare</legend>
-      <div class="checkbox-grid" data-groups-box data-income-groups="{{ income_groups | join('|') }}"></div>
+    <fieldset style="margin-top: 0.85rem;">
+      <legend>Groups (select at least 2)</legend>
+      <div class="checkbox-grid checkbox-grid-wrap" data-groups-box data-income-groups="{{ income_groups | join('|') }}"></div>
     </fieldset>
 
-    <button type="submit">Run group comparison</button>
+    <div class="btn-row">
+      <button type="submit">Update comparison</button>
+    </div>
   </form>
 
   <p class="error-banner" data-error hidden></p>
-  <p data-status aria-live="polite"></p>
+  <div class="takeaway" data-takeaway hidden></div>
   <div class="summary-strip" data-summary></div>
+  <p class="status-line" data-status aria-live="polite"></p>
   <div class="plot-box" data-plot></div>
   <figure><table data-table></table></figure>
 
-  <details>
-    <summary>How to read this analysis</summary>
+  <details class="guide-box">
+    <summary>How to read this analysis in plain English</summary>
     <ul class="glossary">
-      <li><strong>Box and dots:</strong> each dot is one country's average over the selected period; the horizontal line inside each box is the group <em>median</em>, and the box spans the middle 50% of countries (IQR).</li>
-      <li><strong>Mann-Whitney U / Kruskal-Wallis H:</strong> rank-based tests that do not assume a bell-shaped distribution, making them suitable for skewed malaria incidence and GDP figures.</li>
-      <li><strong>p-value:</strong> probability of observing a gap at least this large if the groups had identical distributions; values below 0.05 indicate a statistically detectable difference, though sample size (n) and magnitude matter more than p alone.</li>
+      <li><strong>Boxes &amp; country dots:</strong> each dot is one country's multi-year average; the middle bar is the group <em>median</em>, and the box spans the middle 50% of countries (IQR).</li>
+      <li><strong>Mann-Whitney U / Kruskal-Wallis H:</strong> rank-based tests that remain valid even when malaria incidence or GDP is heavily skewed.</li>
+      <li><strong>p-value:</strong> values below 0.05 signal a statistically detectable gap between groups — always read the group medians and sample sizes (<em>n</em>) alongside <em>p</em>.</li>
     </ul>
   </details>
 </section>
@@ -68,13 +88,17 @@
 <!-- ====================================================================== -->
 <!-- 2. Country trends over time                                            -->
 <!-- ====================================================================== -->
-<section class="panel" data-analysis="trends">
-  <h2>2. Country Trends Over Time</h2>
-  <p>
-    Fit an ordinary least-squares (OLS) linear trend (<code>value ~ year</code>) for each selected country to estimate the average annual rate of change together with its 95% confidence interval.
-  </p>
+<section class="bento-card" id="chapter-trends" data-analysis="trends">
+  <div class="bento-card-head">
+    <div>
+      <h2 class="section-dot">2. Country Trends Over Time</h2>
+      <p class="hero-subtitle" style="margin-top: 0.25rem;">
+        Estimate each country's average annual pace of change (OLS slope) together with its 95% confidence interval.
+      </p>
+    </div>
+  </div>
 
-  <form data-form="trends">
+  <form data-form="trends" style="margin-bottom: 1.15rem;">
     <div class="filter-grid">
       <label>
         Indicator
@@ -90,26 +114,29 @@
       </label>
     </div>
 
-    <fieldset>
-      <legend>Select countries (at least 1; countries with fewer than 3 years are skipped)</legend>
-      <div class="checkbox-grid" data-countries-box data-default-countries="{{ default_trend_countries }}"></div>
-    </fieldset>
+    <details class="guide-box" style="margin-top: 0.85rem;">
+      <summary>Select countries (&ge; 3 years required &mdash; 5 major countries pre-selected)</summary>
+      <div class="checkbox-grid checkbox-grid-wrap" style="margin-top: 0.55rem;" data-countries-box data-default-countries="{{ default_trend_countries }}"></div>
+    </details>
 
-    <button type="submit">Compute trends</button>
+    <div class="btn-row">
+      <button type="submit">Update trends</button>
+    </div>
   </form>
 
   <p class="error-banner" data-error hidden></p>
-  <p data-status aria-live="polite"></p>
+  <div class="takeaway" data-takeaway hidden></div>
   <div class="summary-strip" data-summary></div>
+  <p class="status-line" data-status aria-live="polite"></p>
   <div class="plot-box" data-plot></div>
   <figure><table data-table></table></figure>
 
-  <details>
-    <summary>How to read this analysis</summary>
+  <details class="guide-box">
+    <summary>How to read linear trends &amp; confidence intervals</summary>
     <ul class="glossary">
-      <li><strong>Slope (units / year):</strong> average yearly change estimated by linear regression; a negative slope for malaria incidence means the burden fell over the selected years.</li>
-      <li><strong>95% confidence interval (CI):</strong> range of plausible slopes compatible with the yearly observations; when both bounds are below zero (or both above zero), the direction of the trend is clear.</li>
-      <li><strong>Caveat:</strong> linear trends summarize overall direction but can smooth over sudden shifts such as COVID-19 disruptions in 2020–2021 or mass bed-net campaigns.</li>
+      <li><strong>Slope (units / year):</strong> negative slopes for malaria incidence mean burden declined over time.</li>
+      <li><strong>95% confidence interval:</strong> when both bounds stay below zero (or both above zero), the trend direction is clear; when the interval crosses zero, a straight line cannot capture a consistent direction (e.g., mid-period resurgences).</li>
+      <li><strong>Skipped countries:</strong> malaria-free countries with fewer than 3 observations (such as Lesotho) are skipped automatically and listed explicitly.</li>
     </ul>
   </details>
 </section>
@@ -117,13 +144,17 @@
 <!-- ====================================================================== -->
 <!-- 3. Relationship between two indicators                                 -->
 <!-- ====================================================================== -->
-<section class="panel" data-analysis="relationship">
-  <h2>3. Relationship Between Two Indicators</h2>
-  <p>
-    Inspect how two indicators co-vary across Sub-Saharan African countries during a shared period, and optionally adjust the slope for a third confounding variable (for example, GDP per capita on a log<sub>10</sub> scale).
-  </p>
+<section class="bento-card" id="chapter-relationship" data-analysis="relationship">
+  <div class="bento-card-head">
+    <div>
+      <h2 class="section-dot">3. Drivers &amp; Confounding</h2>
+      <p class="hero-subtitle" style="margin-top: 0.25rem;">
+        Measure how two indicators move together across countries and test whether controlling for national income changes the relationship.
+      </p>
+    </div>
+  </div>
 
-  <form data-form="relationship">
+  <form data-form="relationship" style="margin-bottom: 1.15rem;">
     <div class="filter-grid">
       <label>
         Predictor (X)
@@ -134,7 +165,7 @@
         <select name="y" data-default="{{ default_y_indicator }}" required></select>
       </label>
       <label>
-        Optional control variable
+        Control variable (optional)
         <select name="control" data-default="{{ default_control_indicator }}"></select>
       </label>
       <label>
@@ -147,23 +178,24 @@
       </label>
     </div>
 
-    <button type="submit">Analyze relationship</button>
+    <div class="btn-row">
+      <button type="submit">Update relationship</button>
+    </div>
   </form>
 
   <p class="error-banner" data-error hidden></p>
-  <p data-status aria-live="polite"></p>
+  <div class="takeaway" data-takeaway hidden></div>
   <div class="summary-strip" data-summary></div>
+  <p class="status-line" data-status aria-live="polite"></p>
   <div class="plot-box" data-plot></div>
   <figure><table data-table></table></figure>
 
-  <details>
-    <summary>How to read this analysis</summary>
+  <details class="guide-box">
+    <summary>How to read correlations &amp; confounder adjustment</summary>
     <ul class="glossary">
-      <li><strong>Pearson r:</strong> linear correlation between -1 and +1; sensitive to extreme values.</li>
-      <li><strong>Spearman &rho;:</strong> rank-based monotonic correlation; stays reliable when relationships are curved or skewed.</li>
-      <li><strong>Uncontrolled vs. controlled slope:</strong> if adding a control indicator (e.g. log<sub>10</sub> GDP per capita) shrinks the slope toward zero, part of the raw association was explained by national income rather than X directly.</li>
-      <li><strong>log<sub>10</sub> scaling:</strong> GDP per capita is transformed to log<sub>10</sub> automatically, so a +1 step on X represents a tenfold increase in GDP per capita.</li>
-      <li><strong>Ecological note:</strong> correlations between country averages describe patterns across nations and do not prove individual-level causation.</li>
+      <li><strong>Pearson r vs. Spearman &rho;:</strong> Pearson measures straight-line correlation; Spearman uses ranks so outliers or curved relationships do not distort it.</li>
+      <li><strong>Controlled slope:</strong> if adding a control variable (like log<sub>10</sub> GDP per capita) shrinks the slope toward zero, part of the raw association was explained by national wealth rather than X alone.</li>
+      <li><strong>Ecological caution:</strong> cross-country correlations describe macro patterns across nations and do not prove individual-level causality.</li>
     </ul>
   </details>
 </section>
