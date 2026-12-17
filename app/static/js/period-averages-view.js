@@ -130,15 +130,17 @@ export class PeriodAveragesView {
 
     const styles = getComputedStyle(document.documentElement);
     const datasets = chartModel.lines.map((line) => {
-      const color = styles.getPropertyValue(`--series-${line.colorSlot}`).trim() || "#0f766e";
+      const color = styles.getPropertyValue(`--series-${line.colorSlot}`).trim() || "#3d9b8f";
       return {
         label: line.label,
         data: line.values,
         borderColor: color,
         backgroundColor: color,
-        tension: 0.15,
+        borderWidth: 2.6,
+        tension: 0.25,
         spanGaps: false,
-        pointRadius: 4,
+        pointRadius: 4.5,
+        pointHoverRadius: 6.5,
       };
     });
 
@@ -152,9 +154,37 @@ export class PeriodAveragesView {
         responsive: true,
         maintainAspectRatio: false,
         interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: {
+            labels: {
+              color: "#d4d7e6",
+              usePointStyle: true,
+              boxWidth: 8,
+              font: { family: "Plus Jakarta Sans, sans-serif", size: 12 },
+            },
+          },
+          tooltip: {
+            backgroundColor: "#22222d",
+            titleColor: "#f4f5f9",
+            bodyColor: "#d4d7e6",
+            borderColor: "rgba(255,255,255,0.14)",
+            borderWidth: 1,
+          },
+        },
         scales: {
+          x: {
+            ticks: { color: "#a4a7b8" },
+            grid: { color: "rgba(255, 255, 255, 0.06)" },
+          },
           y: {
-            title: { display: true, text: chartModel.yTitle },
+            ticks: { color: "#a4a7b8" },
+            grid: { color: "rgba(255, 255, 255, 0.06)" },
+            title: {
+              display: true,
+              text: chartModel.yTitle,
+              color: "#d4d7e6",
+              font: { family: "Plus Jakarta Sans, sans-serif", size: 12, weight: "600" },
+            },
           },
         },
       },

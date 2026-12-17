@@ -1,4 +1,4 @@
-// Page controller wiring dynamic algorithm forms, API calls, and RunHistory on /classification.
+// Page controller wiring dynamic algorithm forms, presets, API calls, and RunHistory on /classification.
 
 import { fetchAlgorithms, fetchIndicators, runClassification } from "./api-client.js";
 import { RunHistory, parseTuningValues } from "./classification-model.js";
@@ -11,6 +11,13 @@ import { fillCheckboxes, fillSelect } from "./dom.js";
 
 const history = new RunHistory();
 const algorithmsByKey = new Map();
+
+const PRESETS = {
+  dummy: { algorithm: "dummy", validation: "loo", params: {} },
+  knn5: { algorithm: "knn", validation: "loo", params: { n_neighbors: 5, weights: "uniform", metric: "euclidean" } },
+  svm_linear: { algorithm: "svm", validation: "loo", params: { C: 1.0, kernel: "linear", gamma: "scale" } },
+  svm_nested: { algorithm: "svm", validation: "nested", params: { C: 1.0, kernel: "rbf", gamma: "scale" } },
+};
 
 function showError(message) {
   const banner = document.getElementById("classification-error");
@@ -108,7 +115,7 @@ async function executeRun(payload) {
   try {
     const result = await runClassification(payload);
     const entry = history.add(payload, result);
-    renderLastRun(entry);
+    renderLastRun(entry, history.findBaseline());
     refreshHistory();
     statusEl.textContent = `Completed run #${entry.id} (${result.algorithm_label}) in ${result.elapsed_ms} ms.`;
   } catch (err) {
@@ -116,6 +123,25 @@ async function executeRun(payload) {
   } finally {
     btn.disabled = false;
   }
+}
+
+async function applyPreset(presetKey, form) {
+  const preset = PRESETS[presetKey];
+  if (!preset) {
+    return;
+  }
+  document.getElementById("algorithm-select").value = preset.algorithm;
+  syncAlgorithmUI();
+  document.getElementById("validation-select").value = preset.validation;
+  syncValidationVisibility();
+
+  for (const [paramName, paramValue] of Object.entries(preset.params)) {
+    const field = form.querySelector(`[data-param-name="${paramName}"]`);
+    if (field) {
+      field.value = String(paramValue);
+    }
+  }
+  await executeRun(buildPayload(form));
 }
 
 async function init() {
@@ -165,6 +191,17 @@ async function init() {
       showError(err.message || "Invalid form values.");
     }
   });
+
+  const presetButtons = Array.from(document.querySelectorAll(".preset-btn"));
+  for (const btn of presetButtons) {
+    btn.addEventListener("click", () => {
+      for (const other of presetButtons) {
+        other.classList.remove("active");
+      }
+      btn.classList.add("active");
+      applyPreset(btn.dataset.preset, form);
+    });
+  }
 
   syncAlgorithmUI();
   syncValidationVisibility();

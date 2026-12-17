@@ -1,4 +1,4 @@
-// Pure state, run-history comparison, and Plotly bar figure builder for /classification.
+// Pure state, run-history comparison, and dark-bento Plotly bar figure builder for /classification.
 
 const METRIC_KEYS = [
   { key: "sensitivity", label: "Sensitivity" },
@@ -9,12 +9,12 @@ const METRIC_KEYS = [
 ];
 
 const BAR_COLORS = [
-  "#0f766e",
-  "#d97706",
-  "#2563eb",
-  "#dc2626",
-  "#7c3aed",
-  "#059669",
+  "#85b8ad", // muted sage-teal
+  "#8faed1", // dusty steel-blue
+  "#d18678", // dusty terracotta
+  "#d4b483", // warm sandstone
+  "#8bb4c6", // dusty sky
+  "#ab9ec9", // muted slate-plum
 ];
 
 export function parseTuningValues(text) {
@@ -68,6 +68,44 @@ export function changedSettings(entries) {
   return changed;
 }
 
+export function buildVerdict(entry, baselineEntry) {
+  const r = entry.result;
+  const m = r.metrics;
+  const accPct = m.accuracy !== null ? (m.accuracy * 100).toFixed(1) : "—";
+  const specPct = m.specificity !== null ? (m.specificity * 100).toFixed(0) : "0";
+  const sensPct = m.sensitivity !== null ? (m.sensitivity * 100).toFixed(0) : "0";
+
+  if (r.algorithm === "dummy") {
+    return {
+      badge: "Baseline Benchmark",
+      warn: false,
+      text:
+        `Always predicts the majority class (${r.n_positive} of ${r.n_total} countries achieved a ≥${r.threshold} drop). ` +
+        `This sets the ${accPct}% accuracy floor — notice specificity is ${specPct}% because it never flags a low-reduction country.`,
+    };
+  }
+
+  const baseAcc = baselineEntry?.result?.metrics?.accuracy;
+  if (baseAcc !== null && baseAcc !== undefined && m.accuracy !== null) {
+    const deltaPts = (m.accuracy - baseAcc) * 100;
+    const sign = deltaPts >= 0 ? "+" : "";
+    const beats = deltaPts > 0.5;
+    return {
+      badge: beats ? `Beats Baseline (${sign}${deltaPts.toFixed(1)} pts)` : `Below Baseline (${sign}${deltaPts.toFixed(1)} pts)`,
+      warn: !beats,
+      text:
+        `${r.algorithm_label} reaches ${accPct}% accuracy (${sign}${deltaPts.toFixed(1)} pts vs. Dummy baseline) ` +
+        `with ${sensPct}% sensitivity and ${specPct}% specificity across ${r.n_evaluated} evaluated countries.`,
+    };
+  }
+
+  return {
+    badge: `${r.validation.toUpperCase()} Run`,
+    warn: false,
+    text: `${r.algorithm_label} achieved ${accPct}% accuracy (${sensPct}% sensitivity, ${specPct}% specificity) across ${r.n_evaluated} countries.`,
+  };
+}
+
 export function comparisonBarFigure(entries) {
   if (!entries.length) {
     return null;
@@ -86,18 +124,42 @@ export function comparisonBarFigure(entries) {
       return val === null || val === undefined ? "N/A" : val.toFixed(2);
     }),
     textposition: "outside",
-    marker: { color: BAR_COLORS[idx % BAR_COLORS.length] },
+    textfont: { color: "#d4d7e6", size: 11 },
+    marker: {
+      color: BAR_COLORS[idx % BAR_COLORS.length],
+      line: { color: "rgba(15,15,20,0.5)", width: 1 },
+    },
   }));
 
   return {
     data,
     layout: {
-      title: { text: "Classification Metrics Across Selected Runs" },
+      title: {
+        text: "Classification Metrics Across Selected Runs",
+        font: { color: "#eef2f6", size: 15, family: "Plus Jakarta Sans, sans-serif" },
+      },
+      font: { color: "#9aa5b4", family: "Plus Jakarta Sans, sans-serif", size: 12 },
+      paper_bgcolor: "#1d232c",
+      plot_bgcolor: "#14181f",
       barmode: "group",
-      yaxis: { title: { text: "Score (0–1)" }, range: [0, 1.12] },
-      template: "plotly_white",
-      margin: { l: 55, r: 25, t: 55, b: 45 },
-      legend: { orientation: "h", y: -0.2 },
+      bargap: 0.24,
+      xaxis: {
+        gridcolor: "rgba(214,224,236,0.05)",
+        tickfont: { color: "#cfd7e3" },
+      },
+      yaxis: {
+        title: { text: "Score (0–1)", font: { color: "#cfd7e3" } },
+        range: [0, 1.16],
+        gridcolor: "rgba(214,224,236,0.06)",
+        tickfont: { color: "#9aa5b4" },
+      },
+      margin: { l: 58, r: 24, t: 54, b: 56 },
+      legend: { orientation: "h", y: -0.22, font: { color: "#cfd7e3" } },
+      hoverlabel: {
+        bgcolor: "#1c222c",
+        bordercolor: "rgba(214,224,236,0.18)",
+        font: { color: "#eef2f6" },
+      },
     },
   };
 }
@@ -132,6 +194,10 @@ export class RunHistory {
 
   all() {
     return [...this._entries];
+  }
+
+  findBaseline() {
+    return this._entries.find((e) => e.result.algorithm === "dummy") || null;
   }
 
   isChecked(id) {

@@ -153,6 +153,16 @@ async function init() {
     });
   }
 
+  const chapterPills = Array.from(document.querySelectorAll(".hero-pills .vita-pill"));
+  for (const pill of chapterPills) {
+    pill.addEventListener("click", () => {
+      for (const other of chapterPills) {
+        other.classList.remove("active");
+      }
+      pill.classList.add("active");
+    });
+  }
+
   await Promise.all(panels.map((panel) => runPanel(panel)));
 }
 
